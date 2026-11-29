@@ -321,9 +321,8 @@ BEGIN
     -- Fill up to 100 expense tags
     FOR i IN 1..(100 - v_existing - v_add_others) LOOP
         INSERT INTO public.tags
-            (user_id, type, name, colour)
+            ( type, name, colour)
         VALUES (
-            'bb65b43f-a85e-4098-be4f-307194966c8b',
             'expense',
             'Rule Test Tag ' || i,
             '#808080'
@@ -333,9 +332,8 @@ BEGIN
     -- Try to insert the 101st tag
     BEGIN
         INSERT INTO public.tags
-            (user_id, type, name, colour)
+            ( type, name, colour)
         VALUES (
-            'bb65b43f-a85e-4098-be4f-307194966c8b',
             'expense',
             'Rule Test 101st Tag',
             '#808080'
@@ -1010,10 +1008,10 @@ VALUES ('bank', 'Alpha Bank', 500);
 INSERT INTO public.financial_sources (type, name, opening_amount, credit_limit)
 VALUES ('card', 'Zed Card', 300, 1000);
 
--- One expense transaction on Task 6 Cash, using the Food tag
+-- One expense transaction on Task 6 Cash, using the Housing tag
 INSERT INTO public.transactions
-    (type, amount, txn_date, source_id, tag_id)
-SELECT 'expense', 50, CURRENT_DATE, s.id, t.id
+    (type, amount, txn_date, source_id, tag_id, description)
+SELECT 'expense', 50, CURRENT_DATE, s.id, t.id, 'Task 6 User B isolation test'
 FROM public.financial_sources s,
      public.tags t
 WHERE s.name = 'Task 6 Cash'
@@ -1021,6 +1019,75 @@ WHERE s.name = 'Task 6 Cash'
   AND t.user_id = s.user_id
   AND t.type = 'expense'
   AND t.name = 'Housing';
+ -- ---------------------------------------------------------
+-- 24A. Transaction RLS isolation: User A and User B
+-- ---------------------------------------------------------
+
+-- Currently authenticated as User B.
+
+DO $$
+DECLARE
+    v_own_count INTEGER;
+    v_foreign_count INTEGER;
+BEGIN
+    SELECT COUNT(*) INTO v_own_count
+    FROM public.transactions
+    WHERE description = 'Task 6 User B isolation test';
+
+    SELECT COUNT(*) INTO v_foreign_count
+    FROM public.transactions
+    WHERE description = 'Temporary source delete test';
+
+    IF v_own_count <> 1 THEN
+        RAISE EXCEPTION 'FAIL: User B cannot see own transaction';
+    END IF;
+
+    IF v_foreign_count <> 0 THEN
+        RAISE EXCEPTION 'FAIL: User B can see User A transaction';
+    END IF;
+
+    RAISE NOTICE 'PASS: User B transaction isolation';
+END;
+$$;
+
+-- Switch to User A.
+SELECT set_config(
+    'request.jwt.claim.sub',
+    'bb65b43f-a85e-4098-be4f-307194966c8b',
+    TRUE
+);
+
+DO $$
+DECLARE
+    v_own_count INTEGER;
+    v_foreign_count INTEGER;
+BEGIN
+    SELECT COUNT(*) INTO v_own_count
+    FROM public.transactions
+    WHERE description = 'Temporary source delete test';
+
+    SELECT COUNT(*) INTO v_foreign_count
+    FROM public.transactions
+    WHERE description = 'Task 6 User B isolation test';
+
+    IF v_own_count <> 1 THEN
+        RAISE EXCEPTION 'FAIL: User A cannot see own transaction';
+    END IF;
+
+    IF v_foreign_count <> 0 THEN
+        RAISE EXCEPTION 'FAIL: User A can see User B transaction';
+    END IF;
+
+    RAISE NOTICE 'PASS: User A transaction isolation';
+END;
+$$;
+
+-- Restore User B context for remaining tests.
+SELECT set_config(
+    'request.jwt.claim.sub',
+    '11111111-1111-1111-1111-111111111111',
+    TRUE
+);
 
 DO $$
 DECLARE
