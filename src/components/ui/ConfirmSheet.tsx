@@ -53,7 +53,13 @@ export default function ConfirmSheet({
         if (!loading) onKeepEditing();
       }}
     >
-      <View style={[styles.overlay, isDesktop && styles.desktopOverlay]}>
+      <View
+        style={[
+          styles.overlay,
+          { backgroundColor: colors.overlay },
+          isDesktop && styles.desktopOverlay,
+        ]}
+      >
         <View
           style={[styles.sheet, isDesktop && styles.desktopSheet, { backgroundColor }]}
           accessibilityViewIsModal
@@ -96,9 +102,9 @@ export default function ConfirmSheet({
               ]}
             >
               {loading ? (
-                <ActivityIndicator color="#FFFFFF" />
+                <ActivityIndicator color={colors.onPrimary} />
               ) : (
-                <Text style={styles.confirmText}>
+                <Text style={[styles.confirmText, { color: colors.onPrimary }]}>
                   {confirmLabel ?? t('confirm.discard.discard')}
                 </Text>
               )}
@@ -114,7 +120,6 @@ const styles = StyleSheet.create({
   overlay: {
     flex: 1,
     justifyContent: 'flex-end',
-    backgroundColor: 'rgba(0,0,0,0.45)',
   },
   desktopOverlay: {
     justifyContent: 'center',
@@ -171,7 +176,6 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   confirmText: {
-    color: '#FFFFFF',
     fontWeight: '600',
   },
   disabledButton: {

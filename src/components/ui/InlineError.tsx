@@ -11,39 +11,11 @@ type InlineErrorProps = {
   variant?: 'error' | 'warning' | 'info' | 'success';
 };
 
-// Semantic bg/text pairs derived from theme tokens where possible.
-// These are fixed perceptual pairs; not every variant maps 1:1 to a single
-// ThemeColors field, so we keep explicit light/dark pairs here rather than
-// risking unreadable contrast with arbitrary accent values.
-const variantStyles = {
-  error: {
-    lightBg: '#FDECEC',
-    darkBg: '#442222',
-    lightText: '#9B1C1C',
-    darkText: '#FFB4AB',
-    icon: 'alert-circle-outline' as const,
-  },
-  warning: {
-    lightBg: '#FFF4D6',
-    darkBg: '#443719',
-    lightText: '#664500',
-    darkText: '#FFD166',
-    icon: 'alert-outline' as const,
-  },
-  info: {
-    lightBg: '#EAF2FF',
-    darkBg: '#1E304A',
-    lightText: '#174EA6',
-    darkText: '#A8C7FA',
-    icon: 'information-outline' as const,
-  },
-  success: {
-    lightBg: '#E7F5EC',
-    darkBg: '#193B28',
-    lightText: '#176B37',
-    darkText: '#8DDBA8',
-    icon: 'check-circle-outline' as const,
-  },
+const variantIcons = {
+  error: 'alert-circle-outline' as const,
+  warning: 'alert-outline' as const,
+  info: 'information-outline' as const,
+  success: 'check-circle-outline' as const,
 };
 
 export default function InlineError({
@@ -52,14 +24,20 @@ export default function InlineError({
   isDark: isDarkProp,
   variant = 'error',
 }: InlineErrorProps) {
-  // D3: Use ThemeContext as the authoritative dark/light signal.
+  // D3: Use ThemeContext as the authoritative theme signal.
   // Caller can override via isDark prop for backwards compatibility.
-  const { resolvedMode } = useTheme();
-  const isDark = isDarkProp ?? resolvedMode === 'dark';
-  const vs = variantStyles[variant];
+  const { colors: themeColors, resolvedMode } = useTheme();
+  const palette = themeColors;
 
-  const color = isDark ? vs.darkText : vs.lightText;
-  const background = isDark ? vs.darkBg : vs.lightBg;
+  const paletteByVariant = {
+    error: { color: palette.error, background: palette.errorBackground },
+    warning: { color: palette.warning, background: palette.warningBackground },
+    info: { color: palette.primary, background: palette.primarySurface },
+    success: { color: palette.success, background: palette.successBackground },
+  };
+
+  const { color, background } = paletteByVariant[variant];
+  const icon = variantIcons[variant];
 
   return (
     <View
@@ -68,7 +46,7 @@ export default function InlineError({
       accessibilityLiveRegion="polite"
     >
       <View style={styles.content}>
-        <MaterialCommunityIcons name={vs.icon} size={20} color={color} accessible={false} />
+        <MaterialCommunityIcons name={icon} size={20} color={color} accessible={false} />
         <Text style={[styles.message, { color }]}>{message ?? t('err.generic')}</Text>
       </View>
 

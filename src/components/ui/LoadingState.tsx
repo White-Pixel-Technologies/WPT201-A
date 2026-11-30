@@ -47,7 +47,7 @@ export default function LoadingState({ onRetry, spinnerSize = 'large' }: Loading
               accessibilityLabel={t('action.retry')}
               style={styles.retryButton}
             >
-              <Text style={styles.retryText}>{t('action.retry')}</Text>
+              <Text style={[styles.retryText, { color: colors.primary }]}>{t('action.retry')}</Text>
             </Pressable>
           )}
         </View>
@@ -81,7 +81,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   retryText: {
-    color: '#0F6E56',
     fontSize: 14,
     fontWeight: '600',
   },

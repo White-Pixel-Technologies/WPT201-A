@@ -17,8 +17,8 @@ export default function Toast({ visible, message, onUndo, onDismiss }: ToastProp
   const { colors, resolvedMode } = useTheme();
   const isDark = resolvedMode === 'dark';
 
-  // Toast background: inverted so it stands out against page background.
-  const toastBg = isDark ? '#3A3A37' : colors.text;
+  // Toast background: inverted in light mode, elevated surface in dark mode.
+  const toastBg = isDark ? colors.surface : colors.text;
   const toastText = isDark ? colors.text : colors.onPrimary;
 
   const [opacity] = useState(() => new Animated.Value(0));
@@ -61,6 +61,8 @@ export default function Toast({ visible, message, onUndo, onDismiss }: ToastProp
         {
           opacity,
           backgroundColor: toastBg,
+          borderColor: colors.border,
+          borderWidth: isDark ? 1 : 0,
         },
       ]}
       accessibilityRole="alert"

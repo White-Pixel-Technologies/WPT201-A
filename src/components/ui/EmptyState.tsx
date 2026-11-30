@@ -3,7 +3,6 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { t } from '../../i18n';
 import { useTheme } from '../../theme/theme-context';
-
 export type EmptyStateProps = {
   title?: string;
   description?: string;
@@ -13,7 +12,6 @@ export type EmptyStateProps = {
   /** Backwards compatibility with existing callers */
   onAddSource?: () => void;
 };
-
 export default function EmptyState({
   title,
   description,
@@ -23,11 +21,10 @@ export default function EmptyState({
   onAddSource,
 }: EmptyStateProps) {
   const { colors } = useTheme();
-
   const handleAction = onAction ?? onAddSource;
-  const resolvedActionLabel = actionLabel ?? (onAddSource ? t('action.add.source') : undefined);
+  const resolvedActionLabel =
+    actionLabel ?? (onAddSource ? t('action.add.source') : undefined);
   const resolvedTitle = title ?? t('empty.state.sources');
-
   const renderIcon = () => {
     if (React.isValidElement(icon)) {
       return icon;
@@ -42,17 +39,15 @@ export default function EmptyState({
       />
     );
   };
-
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.surface }]}>
       {renderIcon()}
-
       <Text style={[styles.title, { color: colors.text }]}>{resolvedTitle}</Text>
-
       {description ? (
-        <Text style={[styles.description, { color: colors.textSecondary }]}>{description}</Text>
+        <Text style={[styles.description, { color: colors.textSecondary }]}>
+          {description}
+        </Text>
       ) : null}
-
       {handleAction && resolvedActionLabel ? (
         <Pressable
           accessibilityRole="button"
@@ -68,7 +63,6 @@ export default function EmptyState({
     </View>
   );
 }
-
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -89,7 +83,6 @@ const styles = StyleSheet.create({
     maxWidth: 320,
   },
   button: {
-    backgroundColor: '#2457C5',
     paddingVertical: 14,
     paddingHorizontal: 24,
     borderRadius: 12,
@@ -98,7 +91,6 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   buttonText: {
-    color: '#FFFFFF',
     fontSize: 16,
     fontWeight: '600',
   },
