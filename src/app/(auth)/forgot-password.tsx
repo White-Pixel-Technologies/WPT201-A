@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput } from 'react-native';
 import { Link } from 'expo-router';
 import { useSession } from '../../lib/session';
@@ -16,8 +16,11 @@ export default function ForgotPassword() {
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [message, setMessage] = useState('');
+  const submitting = useRef(false);
 
   async function handleReset() {
+    if (submitting.current) return;
+
     setMessage('');
 
     if (!isOnline) {
@@ -32,6 +35,7 @@ export default function ForgotPassword() {
       return;
     }
 
+    submitting.current = true;
     setLoading(true);
 
     try {
@@ -41,6 +45,7 @@ export default function ForgotPassword() {
     } catch {
       setSubmitted(true);
     } finally {
+      submitting.current = false;
       setLoading(false);
     }
   }

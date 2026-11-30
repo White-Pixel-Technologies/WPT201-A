@@ -25,6 +25,7 @@ export default function Login() {
   const { colors } = useTheme();
 
   const submitting = useRef(false);
+  const passwordInput = useRef<TextInput>(null);
 
   // PRD 4.3: keep the page from ?next= so we can return to it after login
   useEffect(() => {
@@ -124,10 +125,8 @@ export default function Login() {
     <ScrollView contentContainerStyle={[styles.container, { backgroundColor: colors.background }]}>
       <OfflineBanner visible={!isOnline} />
 
-      <Text style={[styles.title, { color: colors.text }]}>Welcome back</Text>
-      <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-        Log in to your {t('app.name')} account.
-      </Text>
+      <Text style={[styles.title, { color: colors.text }]}>{t('login.title')}</Text>
+      <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{t('login.subtitle')}</Text>
 
       {message || params.sessionExpired === '1' ? (
         <View
@@ -175,7 +174,7 @@ export default function Login() {
             color: colors.text,
           },
         ]}
-        placeholder="Email address"
+        placeholder={t('forgot.email.placeholder')}
         placeholderTextColor={colors.textMuted}
         value={email}
         onChangeText={setEmail}
@@ -184,7 +183,10 @@ export default function Login() {
         autoCorrect={false}
         autoComplete="email"
         maxLength={254}
-        accessibilityLabel="Email address"
+        editable={!loading}
+        returnKeyType="next"
+        onSubmitEditing={() => passwordInput.current?.focus()}
+        accessibilityLabel={t('forgot.email.placeholder')}
       />
 
       <TextInput
@@ -196,7 +198,8 @@ export default function Login() {
             color: colors.text,
           },
         ]}
-        placeholder="Password"
+        ref={passwordInput}
+        placeholder={t('login.password')}
         placeholderTextColor={colors.textMuted}
         value={password}
         onChangeText={setPassword}
@@ -205,11 +208,14 @@ export default function Login() {
         autoCorrect={false}
         autoComplete="current-password"
         maxLength={64}
-        accessibilityLabel="Password"
+        editable={!loading}
+        returnKeyType="go"
+        onSubmitEditing={() => void handleLogin()}
+        accessibilityLabel={t('login.password')}
       />
 
       <Link href="/(auth)/forgot-password" style={[styles.link, { color: colors.primary }]}>
-        Forgot password?
+        {t('login.forgot')}
       </Link>
 
       <Pressable
@@ -227,14 +233,14 @@ export default function Login() {
         }}
       >
         <Text style={[styles.buttonText, { color: colors.onPrimary }]}>
-          {loading ? 'Logging in...' : 'Log in'}
+          {loading ? t('login.loading') : t('login.submit')}
         </Text>
       </Pressable>
 
       <Text style={[styles.footer, { color: colors.textMuted }]}>
-        Don&apos;t have an account?{' '}
+        {t('login.signup.prompt')}{' '}
         <Link href="/(auth)/signup" style={[styles.link, { color: colors.primary }]}>
-          Create account
+          {t('signup.submit')}
         </Link>
       </Text>
     </ScrollView>

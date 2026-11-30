@@ -98,11 +98,11 @@ function findDuplicateJsonKeys(rawJson: string): string[] {
 }
 
 describe('i18n shared text (en.json & t)', () => {
-  it('loads English translation messages with all 278 keys', () => {
+  it('loads English translation messages with all 287 keys', () => {
     expect(en).toBeDefined();
     expect(typeof en).toBe('object');
     expect(Array.isArray(en)).toBe(false);
-    expect(Object.keys(en)).toHaveLength(278);
+    expect(Object.keys(en)).toHaveLength(287);
   });
 
   it('exports both named and default t function', () => {
@@ -130,6 +130,7 @@ describe('i18n shared text (en.json & t)', () => {
   });
 
   it('fills {app} automatically from app.name', () => {
+    expect(t('login.subtitle')).toBe('Log in to your WPT 201 - A account.');
     expect(t('confirm.logout.title')).toBe('Log out of WPT 201 - A on this device?');
     expect(t('info.notif.blocked')).toBe(
       "Notifications are blocked for WPT 201 - A. Turn them on in your phone's Settings.",
@@ -164,7 +165,7 @@ describe('i18n shared text (en.json & t)', () => {
     expect(t('confirm.delete.txn.title', { type: 'expense', amount: '$25' })).toBe(
       'Delete this expense of $25?',
     );
-    expect(t('checkemail.resend.countdown', { seconds: 30 })).toBe('Resend email (30)');
+    expect(t('checkemail.resend.countdown', { seconds: 30 })).toBe('Resend email (30s)');
     expect(t('search.results', { count: 0 })).toBe('0 results');
     expect(t('label.adjust.balance', { signed_amount: '+100' })).toBe('Balance +100');
     expect(t('info.adjust.preview', { effect: '-50' })).toBe('This will add an adjustment of -50.');

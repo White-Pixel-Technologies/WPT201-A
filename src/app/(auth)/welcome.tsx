@@ -8,7 +8,7 @@ export default function Welcome() {
     <>
       <PlaceholderScreen title={t('app.name')} />
       <PrivacyPolicyLink />
-      <Link href="/terms">Terms of Use</Link>
+      <Link href="/terms">{t('welcome.consent.terms')}</Link>
     </>
   );
 }

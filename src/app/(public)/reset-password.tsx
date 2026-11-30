@@ -145,12 +145,12 @@ export default function ResetPassword() {
     }
 
     if (!password || !confirmPassword) {
-      setMessage('Enter your new password and confirm it.');
+      setMessage(t('err.password.required'));
       return;
     }
 
     if (password !== confirmPassword) {
-      setMessage('Passwords do not match.');
+      setMessage(t('err.password.mismatch'));
       return;
     }
     if (!isPasswordValid) {
@@ -258,11 +258,6 @@ export default function ResetPassword() {
             </Text>
             <Text style={hasNumber ? { color: colors.success } : { color: colors.textMuted }}>
               {hasNumber ? '✓' : '○'} {t('reset.req.number')}
-            </Text>
-            <Text
-              style={hasAllowedCharacters ? { color: colors.success } : { color: colors.textMuted }}
-            >
-              {hasAllowedCharacters ? '✓' : '○'} {t('reset.req.chars')}
             </Text>
           </View>
 
