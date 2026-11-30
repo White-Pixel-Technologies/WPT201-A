@@ -1,6 +1,6 @@
 import { Link, Stack } from 'expo-router';
 import { ScrollView, StyleSheet, Text } from 'react-native';
-import { t } from '../i18n';
+import { t } from '../../i18n';
 
 export default function PrivacyPolicy() {
   return (
