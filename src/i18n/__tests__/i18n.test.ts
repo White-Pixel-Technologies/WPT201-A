@@ -98,11 +98,11 @@ function findDuplicateJsonKeys(rawJson: string): string[] {
 }
 
 describe('i18n shared text (en.json & t)', () => {
-  it('loads English translation messages with all 240 keys', () => {
+  it('loads English translation messages with all 278 keys', () => {
     expect(en).toBeDefined();
     expect(typeof en).toBe('object');
     expect(Array.isArray(en)).toBe(false);
-    expect(Object.keys(en)).toHaveLength(240);
+    expect(Object.keys(en)).toHaveLength(278);
   });
 
   it('exports both named and default t function', () => {
