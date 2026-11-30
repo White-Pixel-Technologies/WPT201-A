@@ -21,8 +21,9 @@ export default function TermsOfUse() {
 
       <Text style={styles.heading}>2. Description of Service</Text>
       <Text style={styles.body}>
-        {appName} is a personal finance management tool designed to help you track bank accounts,
-        cash balances, credit card balances, and expenses. The service is provided for your
+        {appName} is a manual-entry personal finance management tool designed to help you record,
+        track, and review bank accounts, cash balances, credit card balances, and expenses. You are
+        responsible for entering your own financial information. The service is provided for your
         personal, non-commercial management.
       </Text>
 
@@ -36,8 +37,8 @@ export default function TermsOfUse() {
       <Text style={styles.heading}>4. Financial Information Disclaimer</Text>
       <Text style={styles.body}>
         {appName} is an informational and tracking utility. We do not provide financial, investment,
-        legal, accounting, or tax advice. You are solely responsible for verifying the accuracy of
-        balances and transactions entered into {appName}.
+        legal, accounting, or tax advice. You are responsible for ensuring that all information you
+        manually enter into {appName} is accurate and complete.
       </Text>
 
       <Text style={styles.heading}>5. Acceptable Use</Text>
@@ -49,25 +50,27 @@ export default function TermsOfUse() {
       <Text style={styles.heading}>6. Account Termination and Deletion</Text>
       <Text style={styles.body}>
         You may stop using {appName} at any time. To delete your account and all your data
-        permanently, log in and go to Settings → Delete account. You can read how on our{' '}
+        permanently, log in and go to Settings → Delete account. For more information, visit our{' '}
         <Link href="/delete-account" style={styles.link}>
           account deletion page
         </Link>
-        . We reserve the right to suspend or terminate accounts that violate these Terms.
+        . If you need assistance with account deletion, please contact us at
+        contactus@whitepixeltechnologies.in. We reserve the right to suspend or terminate accounts
+        that violate these Terms.
       </Text>
 
       <Text style={styles.heading}>7. Limitation of Liability</Text>
       <Text style={styles.body}>
-        {appName} is provided on an "as is" and "as available" basis without warranties of any kind.
-        To the maximum extent permitted by applicable law,
-        {appName} and its operators shall not be liable for any indirect, incidental, or
-        consequential damages resulting from your use of the app.
+        {appName} is provided on an &quot;as is&quot; and &quot;as available&quot; basis without
+        warranties of any kind. To the maximum extent permitted by applicable law, {appName} and its
+        operators shall not be liable for any indirect, incidental, or consequential damages
+        resulting from your use of the app.
       </Text>
 
       <Text style={styles.heading}>8. Changes to Terms</Text>
       <Text style={styles.body}>
         We may modify these Terms at any time. We will provide notice of material changes by
-        updating the "Last updated" date on this page.
+        updating the &quot;Last updated&quot; date on this page.
       </Text>
 
       <Text style={styles.heading}>9. Contact Us</Text>

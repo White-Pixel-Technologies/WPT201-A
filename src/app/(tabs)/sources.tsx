@@ -12,7 +12,7 @@ import { useRouter } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { supabase } from '../../lib/supabase';
 import { useSafeSave } from '../../lib/useSafeSave';
-import { useAppTheme } from '../../lib/theme';
+import { useTheme } from '../../theme/theme-context';
 import { useSession } from '../../lib/session';
 import { t } from '../../i18n';
 import { formatAmount } from '../../lib/money';
@@ -22,7 +22,6 @@ import Toast from '../../components/ui/Toast';
 import ConfirmSheet from '../../components/ui/ConfirmSheet';
 import { ErrorBox } from '../../components/ui/ErrorBox';
 import SourceForm, { type SourceItem, type SourceType } from '../../components/sources/SourceForm';
-import { Colors } from '../../constants/colors';
 
 type SourceTotals = {
   bankCashTotal: number;
@@ -31,7 +30,8 @@ type SourceTotals = {
 
 export default function SourcesScreen() {
   const router = useRouter();
-  const { isDark } = useAppTheme();
+  const { colors, resolvedMode } = useTheme();
+  const isDark = resolvedMode === 'dark';
   const { currencyCode } = useSession();
   const { isOnline, isSaving, save } = useSafeSave();
 
@@ -58,11 +58,11 @@ export default function SourcesScreen() {
   const [toastMessage, setToastMessage] = useState('');
   const [showToast, setShowToast] = useState(false);
 
-  const textColor = isDark ? '#FFFFFF' : '#1C1C1E';
-  const subtextColor = isDark ? '#A1A1AA' : '#64748B';
-  const cardColor = isDark ? '#1E1E1E' : '#FFFFFF';
-  const backgroundColor = isDark ? '#121212' : '#F8FAFC';
-  const borderColor = isDark ? '#27272A' : '#E2E8F0';
+  const textColor = colors.text;
+  const subtextColor = colors.textSecondary;
+  const cardColor = colors.surface;
+  const backgroundColor = colors.background;
+  const borderColor = colors.border;
 
   const fetchSourcesData = useCallback(async () => {
     setListError('');
@@ -70,25 +70,11 @@ export default function SourcesScreen() {
       // 1. Fetch sources with stats (E6)
       const { data: sourcesData, error: sourcesError } = await supabase.rpc('sources_with_stats');
 
-      let fetchedSources: SourceItem[] = [];
       if (sourcesError) {
-        // Fallback to table query if RPC is not present
-        const { data: fallbackData, error: fallbackError } = await supabase
-          .from('financial_sources')
-          .select('id, type, name, opening_amount, current_amount, credit_limit, is_archived')
-          .order('name');
-
-        if (fallbackError) {
-          setListError(t('err.generic'));
-          return;
-        }
-        fetchedSources = (fallbackData ?? []).map((s) => ({
-          ...s,
-          has_transactions: false,
-        })) as SourceItem[];
-      } else {
-        fetchedSources = (sourcesData ?? []) as SourceItem[];
+        setListError(t('err.generic'));
+        return;
       }
+      const fetchedSources = (sourcesData ?? []) as SourceItem[];
 
       setSources(fetchedSources);
 
@@ -191,7 +177,7 @@ export default function SourcesScreen() {
 
     if (success) {
       setSourceToRestore(null);
-      setToastMessage('Source restored');
+      setToastMessage(t('toast.source.restored'));
       setShowToast(true);
       await loadData();
     }
@@ -231,13 +217,11 @@ export default function SourcesScreen() {
       >
         <View style={styles.sourceTopRow}>
           <View style={styles.sourceLeft}>
-            <View
-              style={[styles.iconContainer, { backgroundColor: isDark ? '#27272A' : '#E8F5F1' }]}
-            >
+            <View style={[styles.iconContainer, { backgroundColor: colors.surfaceSecondary }]}>
               <MaterialCommunityIcons
                 name={getSourceIcon(source.type) as any}
                 size={22}
-                color={Colors.primary}
+                color={colors.primary}
               />
             </View>
             <View style={styles.nameContainer}>
@@ -248,7 +232,9 @@ export default function SourcesScreen() {
           {/* Amount on Right */}
           <View style={styles.amountContainer}>
             {!isCard ? (
-              <Text style={[styles.balanceAmount, { color: isBelowZero ? '#DC2626' : textColor }]}>
+              <Text
+                style={[styles.balanceAmount, { color: isBelowZero ? colors.error : textColor }]}
+              >
                 {formatAmount(source.current_amount, currencyCode)}
               </Text>
             ) : (
@@ -256,18 +242,20 @@ export default function SourcesScreen() {
                 <Text
                   style={[
                     styles.cardOutstandingText,
-                    { color: isCreditBalance ? '#16A34A' : textColor },
+                    { color: isCreditBalance ? colors.success : textColor },
                   ]}
                 >
-                  Outstanding{' '}
-                  {formatAmount(outstanding, currencyCode, {
-                    hideZeroPaise: true,
+                  {t('sources.outstanding', {
+                    amount: formatAmount(outstanding, currencyCode, {
+                      hideZeroPaise: true,
+                    }),
                   })}
                 </Text>
                 <Text style={[styles.cardAvailableText, { color: subtextColor }]}>
-                  Available{' '}
-                  {formatAmount(availableCredit, currencyCode, {
-                    hideZeroPaise: true,
+                  {t('sources.available', {
+                    amount: formatAmount(availableCredit, currencyCode, {
+                      hideZeroPaise: true,
+                    }),
                   })}
                 </Text>
               </View>
@@ -277,13 +265,13 @@ export default function SourcesScreen() {
 
         {/* Thin Usage Bar for Credit Cards (SRC-07) */}
         {isCard && limit > 0 && (
-          <View style={[styles.usageBarTrack, { backgroundColor: isDark ? '#3F3F46' : '#E2E8F0' }]}>
+          <View style={[styles.usageBarTrack, { backgroundColor: colors.border }]}>
             <View
               style={[
                 styles.usageBarFill,
                 {
                   width: `${usagePercent}%`,
-                  backgroundColor: isOverLimit ? '#DC2626' : Colors.primary,
+                  backgroundColor: isOverLimit ? colors.error : colors.primary,
                 },
               ]}
             />
@@ -292,31 +280,35 @@ export default function SourcesScreen() {
 
         {/* Warning Labels (SRC-09) */}
         {isBelowZero && (
-          <View style={styles.warningRow}>
-            <MaterialCommunityIcons name="alert-circle-outline" size={15} color="#DC2626" />
-            <Text style={styles.warningText}>Below zero</Text>
+          <View style={[styles.warningRow, { backgroundColor: colors.errorBackground }]}>
+            <MaterialCommunityIcons name="alert-circle-outline" size={15} color={colors.error} />
+            <Text style={[styles.warningText, { color: colors.error }]}>
+              {t('label.below.zero')}
+            </Text>
           </View>
         )}
 
         {isOverLimit && (
-          <View style={styles.warningRow}>
-            <MaterialCommunityIcons name="alert-circle-outline" size={15} color="#DC2626" />
-            <Text style={styles.warningText}>
-              Over limit by{' '}
-              {formatAmount(outstanding - limit, currencyCode, {
-                hideZeroPaise: true,
+          <View style={[styles.warningRow, { backgroundColor: colors.errorBackground }]}>
+            <MaterialCommunityIcons name="alert-circle-outline" size={15} color={colors.error} />
+            <Text style={[styles.warningText, { color: colors.error }]}>
+              {t('label.over.limit', {
+                amount: formatAmount(outstanding - limit, currencyCode, {
+                  hideZeroPaise: true,
+                }),
               })}
             </Text>
           </View>
         )}
 
         {isCreditBalance && (
-          <View style={[styles.warningRow, styles.creditBalanceRow]}>
-            <MaterialCommunityIcons name="check-circle-outline" size={15} color="#16A34A" />
-            <Text style={styles.creditBalanceText}>
-              Credit balance{' '}
-              {formatAmount(Math.abs(outstanding), currencyCode, {
-                hideZeroPaise: true,
+          <View style={[styles.warningRow, { backgroundColor: colors.successBackground }]}>
+            <MaterialCommunityIcons name="check-circle-outline" size={15} color={colors.success} />
+            <Text style={[styles.creditBalanceText, { color: colors.success }]}>
+              {t('label.credit.balance', {
+                amount: formatAmount(Math.abs(outstanding), currencyCode, {
+                  hideZeroPaise: true,
+                }),
               })}
             </Text>
           </View>
@@ -353,7 +345,7 @@ export default function SourcesScreen() {
         <RefreshControl
           refreshing={isRefreshing}
           onRefresh={onRefresh}
-          tintColor={Colors.primary}
+          tintColor={colors.primary}
         />
       }
     >
@@ -361,20 +353,24 @@ export default function SourcesScreen() {
 
       {/* Header */}
       <View style={styles.topHeader}>
-        <Text style={[styles.pageTitle, { color: textColor }]}>Sources</Text>
+        <Text style={[styles.pageTitle, { color: textColor }]}>{t('nav.sources')}</Text>
       </View>
 
       {/* Two Separate Totals at the Top (SRC-08) */}
       <View style={styles.totalsContainer}>
         <View style={[styles.totalCard, { backgroundColor: cardColor, borderColor }]}>
-          <Text style={[styles.totalLabel, { color: subtextColor }]}>Total Balance</Text>
-          <Text style={[styles.totalAmount, { color: Colors.primary }]}>
+          <Text style={[styles.totalLabel, { color: subtextColor }]}>
+            {t('sources.total.balance')}
+          </Text>
+          <Text style={[styles.totalAmount, { color: colors.primary }]}>
             {formatAmount(totals.bankCashTotal, currencyCode)}
           </Text>
         </View>
 
         <View style={[styles.totalCard, { backgroundColor: cardColor, borderColor }]}>
-          <Text style={[styles.totalLabel, { color: subtextColor }]}>Total Card Outstanding</Text>
+          <Text style={[styles.totalLabel, { color: subtextColor }]}>
+            {t('sources.total.card_outstanding')}
+          </Text>
           <Text style={[styles.totalAmount, { color: textColor }]}>
             {formatAmount(totals.cardOutstandingTotal, currencyCode)}
           </Text>
@@ -387,7 +383,7 @@ export default function SourcesScreen() {
       {/* Loading state */}
       {isLoading ? (
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={Colors.primary} />
+          <ActivityIndicator size="large" color={colors.primary} />
         </View>
       ) : activeSources.length === 0 ? (
         /* Empty State */
@@ -398,7 +394,7 @@ export default function SourcesScreen() {
           {bankAccounts.length > 0 && (
             <View style={styles.groupSection}>
               <Text style={[styles.groupTitle, { color: subtextColor }]}>
-                Bank Accounts ({bankAccounts.length})
+                {t('sources.group.bank', { count: bankAccounts.length })}
               </Text>
               {bankAccounts.map(renderSourceRow)}
             </View>
@@ -407,7 +403,7 @@ export default function SourcesScreen() {
           {cashSources.length > 0 && (
             <View style={styles.groupSection}>
               <Text style={[styles.groupTitle, { color: subtextColor }]}>
-                Cash ({cashSources.length})
+                {t('sources.group.cash', { count: cashSources.length })}
               </Text>
               {cashSources.map(renderSourceRow)}
             </View>
@@ -416,7 +412,7 @@ export default function SourcesScreen() {
           {creditCards.length > 0 && (
             <View style={styles.groupSection}>
               <Text style={[styles.groupTitle, { color: subtextColor }]}>
-                Credit Cards ({creditCards.length})
+                {t('sources.group.card', { count: creditCards.length })}
               </Text>
               {creditCards.map(renderSourceRow)}
             </View>
@@ -425,12 +421,14 @@ export default function SourcesScreen() {
           {/* Dashed "Add source" Card at End of List (Task 10 Requirement) */}
           <Pressable
             onPress={handleOpenAdd}
-            style={[styles.dashedAddCard, { borderColor: isDark ? '#3F3F46' : '#94A3B8' }]}
+            style={[styles.dashedAddCard, { borderColor: colors.border }]}
             accessibilityRole="button"
-            accessibilityLabel="Add source"
+            accessibilityLabel={t('action.add.source')}
           >
-            <MaterialCommunityIcons name="plus-circle-outline" size={22} color={Colors.primary} />
-            <Text style={[styles.dashedAddText, { color: Colors.primary }]}>Add source</Text>
+            <MaterialCommunityIcons name="plus-circle-outline" size={22} color={colors.primary} />
+            <Text style={[styles.dashedAddText, { color: colors.primary }]}>
+              {t('action.add.source')}
+            </Text>
           </Pressable>
         </View>
       )}
@@ -442,10 +440,10 @@ export default function SourcesScreen() {
             onPress={() => setArchivedExpanded((prev) => !prev)}
             style={styles.archivedToggle}
             accessibilityRole="button"
-            accessibilityLabel={`Archived sources (${archivedSources.length})`}
+            accessibilityLabel={t('sources.group.archived', { count: archivedSources.length })}
           >
             <Text style={[styles.archivedTitle, { color: subtextColor }]}>
-              Archived ({archivedSources.length})
+              {t('sources.group.archived', { count: archivedSources.length })}
             </Text>
             <MaterialCommunityIcons
               name={archivedExpanded ? 'chevron-up' : 'chevron-down'}
@@ -472,11 +470,13 @@ export default function SourcesScreen() {
 
                   <Pressable
                     onPress={() => setSourceToRestore(source)}
-                    style={[styles.restoreBtn, { borderColor: Colors.primary }]}
+                    style={[styles.restoreBtn, { borderColor: colors.primary }]}
                     accessibilityRole="button"
-                    accessibilityLabel={`Restore ${source.name}`}
+                    accessibilityLabel={`${t('sources.restore')} ${source.name}`}
                   >
-                    <Text style={[styles.restoreBtnText, { color: Colors.primary }]}>Restore</Text>
+                    <Text style={[styles.restoreBtnText, { color: colors.primary }]}>
+                      {t('sources.restore')}
+                    </Text>
                   </Pressable>
                 </View>
               ))}
@@ -492,9 +492,9 @@ export default function SourcesScreen() {
       {sourceToRestore && (
         <ConfirmSheet
           visible={!!sourceToRestore}
-          title={`Restore '${sourceToRestore.name}'?`}
-          cancelLabel="Cancel"
-          confirmLabel="Restore"
+          title={t('confirm.restore.source.title', { name: sourceToRestore.name })}
+          cancelLabel={t('action.cancel')}
+          confirmLabel={t('sources.restore')}
           onKeepEditing={() => setSourceToRestore(null)}
           onDiscard={handleRestoreSource}
         />
@@ -544,24 +544,6 @@ const styles = StyleSheet.create({
   totalAmount: {
     fontSize: 20,
     fontWeight: 'bold',
-  },
-  errorContainer: {
-    padding: 16,
-    alignItems: 'center',
-    gap: 10,
-  },
-  errorText: {
-    color: '#DC2626',
-    fontSize: 14,
-  },
-  retryBtn: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 8,
-  },
-  retryBtnText: {
-    color: '#FFFFFF',
-    fontWeight: '600',
   },
   loadingContainer: {
     padding: 40,
@@ -643,22 +625,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#FDECEC',
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 6,
     alignSelf: 'flex-start',
   },
   warningText: {
-    color: '#DC2626',
     fontSize: 12,
     fontWeight: '600',
   },
-  creditBalanceRow: {
-    backgroundColor: '#E7F5EC',
-  },
   creditBalanceText: {
-    color: '#16A34A',
     fontSize: 12,
     fontWeight: '600',
   },

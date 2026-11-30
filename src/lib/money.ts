@@ -13,10 +13,7 @@ import { getCurrency } from '../constants/currencies';
  * "Rs. 1,200/-" -> 1200.00
  * "1200 Rs" -> 1200.00
  */
-export function cleanPastedAmount(
-  input: string,
-  currencyCode = 'INR',
-): string | null {
+export function cleanPastedAmount(input: string, currencyCode = 'INR'): string | null {
   if (!input || typeof input !== 'string') return null;
 
   let str = input.trim();
@@ -96,9 +93,7 @@ export function formatAmount(
   const [intPart, decPart] = fixed.split('.');
 
   const isINR = currencyCode.toUpperCase() === 'INR';
-  const groupedInt = isINR
-    ? formatIndianGrouping(intPart)
-    : formatStandardGrouping(intPart);
+  const groupedInt = isINR ? formatIndianGrouping(intPart) : formatStandardGrouping(intPart);
 
   let formattedNumber = groupedInt;
   if (options.hideZeroPaise && decPart === '00') {
@@ -125,10 +120,7 @@ export function formatAmount(
  * - INR from 1,00,000: L (₹3.4L). INR from 1,00,00,000: Cr (₹2.1Cr)
  * - Other currencies: M from 1,000,000 and B from 1,000,000,000
  */
-export function formatShortAmount(
-  amount: number,
-  currencyCode = 'INR',
-): string {
+export function formatShortAmount(amount: number, currencyCode = 'INR'): string {
   const isNegative = amount < 0;
   const abs = Math.abs(amount);
   const isINR = currencyCode.toUpperCase() === 'INR';
@@ -171,4 +163,41 @@ export function formatShortAmount(
   }
 
   return `${sign}${curr.symbol}${space}${valueStr}${suffix}`;
+}
+
+/** Largest amount a user may type (G-MON-02): 99,99,99,999.99 */
+export const MAX_AMOUNT_TEXT_DIGITS = 9;
+
+/**
+ * Keypad rule (G-MON-03, G-MON-04): runs on every key press.
+ */
+export function sanitizeAmountInput(next: string, previous = ''): string {
+  // only digits and one dot
+  if (!/^[0-9]*\.?[0-9]*$/.test(next)) return previous;
+
+  // "." on its own becomes "0."
+  let text = next.startsWith('.') ? '0' + next : next;
+
+  // remove leading zeros ("0050" -> "50")
+  text = text.replace(/^0+(?=\d)/, '');
+
+  const [whole, decimals] = text.split('.');
+
+  // block a third decimal digit
+  if (decimals !== undefined && decimals.length > 2) return previous;
+
+  // block any digit past 99,99,99,999.99
+  if (whole.length > MAX_AMOUNT_TEXT_DIGITS) return previous;
+
+  return text;
+}
+
+/** When the field is left: "50." -> "50.00", "7.5" -> "7.50" */
+export function finishAmountInput(text: string): string {
+  if (text === '' || text === '0.') {
+    return text === '' ? '' : '0.00';
+  }
+
+  const [whole, decimals = ''] = text.split('.');
+  return `${whole || '0'}.${(decimals + '00').slice(0, 2)}`;
 }

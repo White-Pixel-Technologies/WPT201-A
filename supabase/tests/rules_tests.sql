@@ -301,12 +301,46 @@ SET LOCAL ROLE authenticated;
 -- ---------------------------------------------------------
 
 DO $$
+DECLARE
+    v_existing INTEGER;
+    v_others INTEGER;
+    v_add_others INTEGER;
+    i INTEGER;
 BEGIN
+    -- Count existing expense tags
+    SELECT COUNT(*),
+           COUNT(*) FILTER (WHERE is_others = TRUE)
+    INTO v_existing, v_others
+    FROM public.tags
+    WHERE user_id = 'bb65b43f-a85e-4098-be4f-307194966c8b'
+      AND type = 'expense';
+
+    -- Add Others only if missing
+    v_add_others := CASE WHEN v_others = 0 THEN 1 ELSE 0 END;
+
+    -- Fill up to 100 expense tags
+    FOR i IN 1..(100 - v_existing - v_add_others) LOOP
+        INSERT INTO public.tags
+            ( type, name, colour)
+        VALUES (
+            'expense',
+            'Rule Test Tag ' || i,
+            '#808080'
+        );
+    END LOOP;
+
+    -- Try to insert the 101st tag
     BEGIN
-        INSERT INTO public.tags (type, name, colour)
-        VALUES ('expense', 'Rule Test 101st Tag', '#808080');
+        INSERT INTO public.tags
+            ( type, name, colour)
+        VALUES (
+            'expense',
+            'Rule Test 101st Tag',
+            '#808080'
+        );
 
         RAISE EXCEPTION 'FAIL: 101st tag was allowed';
+
     EXCEPTION
         WHEN SQLSTATE 'P0001' THEN
             IF SQLERRM <> 'WPT_TAG_LIMIT' THEN
@@ -318,7 +352,7 @@ BEGIN
 END;
 $$;
 
-
+SELECT 'PASS: 101st tag blocked' AS proof_result;
 -- ---------------------------------------------------------
 -- 10. Others tag cannot be renamed
 -- ---------------------------------------------------------
@@ -489,13 +523,44 @@ RESET ROLE;
 -- 8. 51st source must be blocked
 -- ---------------------------------------------------------
 
+-- ---------------------------------------------------------
+-- 8. 51st source must be blocked
+-- ---------------------------------------------------------
+
+-- ---------------------------------------------------------
+-- 8. 51st source must be blocked
+-- ---------------------------------------------------------
+
 DO $$
+DECLARE
+    v_user_id UUID := 'bb65b43f-a85e-4098-be4f-307194966c8b';
+    v_count INTEGER;
 BEGIN
-    -- Create the 50th source
+    -- Get current source count
+    SELECT COUNT(*)
+    INTO v_count
+    FROM public.financial_sources
+    WHERE user_id = v_user_id;
+
+    -- Create sources until there are 49
+    WHILE v_count < 49 LOOP
+        INSERT INTO public.financial_sources
+            (user_id, type, name, opening_amount)
+        VALUES (
+            v_user_id,
+            'cash',
+            'Rule Test Source ' || pg_catalog.gen_random_uuid()::TEXT,
+            0
+        );
+
+        v_count := v_count + 1;
+    END LOOP;
+
+    -- Create the named 50th source
     INSERT INTO public.financial_sources
         (user_id, type, name, opening_amount)
     VALUES (
-        'bb65b43f-a85e-4098-be4f-307194966c8b',
+        v_user_id,
         'cash',
         'Rule Test 50th Source',
         0
@@ -506,7 +571,7 @@ BEGIN
         INSERT INTO public.financial_sources
             (user_id, type, name, opening_amount)
         VALUES (
-            'bb65b43f-a85e-4098-be4f-307194966c8b',
+            v_user_id,
             'cash',
             'Rule Test 51st Source',
             0
@@ -524,7 +589,6 @@ BEGIN
     END;
 END;
 $$;
-
 
 
 
@@ -944,10 +1008,10 @@ VALUES ('bank', 'Alpha Bank', 500);
 INSERT INTO public.financial_sources (type, name, opening_amount, credit_limit)
 VALUES ('card', 'Zed Card', 300, 1000);
 
--- One expense transaction on Task 6 Cash, using the Food tag
+-- One expense transaction on Task 6 Cash, using the Housing tag
 INSERT INTO public.transactions
-    (type, amount, txn_date, source_id, tag_id)
-SELECT 'expense', 50, CURRENT_DATE, s.id, t.id
+    (type, amount, txn_date, source_id, tag_id, description)
+SELECT 'expense', 50, CURRENT_DATE, s.id, t.id, 'Task 6 User B isolation test'
 FROM public.financial_sources s,
      public.tags t
 WHERE s.name = 'Task 6 Cash'
@@ -955,6 +1019,75 @@ WHERE s.name = 'Task 6 Cash'
   AND t.user_id = s.user_id
   AND t.type = 'expense'
   AND t.name = 'Housing';
+ -- ---------------------------------------------------------
+-- 24A. Transaction RLS isolation: User A and User B
+-- ---------------------------------------------------------
+
+-- Currently authenticated as User B.
+
+DO $$
+DECLARE
+    v_own_count INTEGER;
+    v_foreign_count INTEGER;
+BEGIN
+    SELECT COUNT(*) INTO v_own_count
+    FROM public.transactions
+    WHERE description = 'Task 6 User B isolation test';
+
+    SELECT COUNT(*) INTO v_foreign_count
+    FROM public.transactions
+    WHERE description = 'Temporary source delete test';
+
+    IF v_own_count <> 1 THEN
+        RAISE EXCEPTION 'FAIL: User B cannot see own transaction';
+    END IF;
+
+    IF v_foreign_count <> 0 THEN
+        RAISE EXCEPTION 'FAIL: User B can see User A transaction';
+    END IF;
+
+    RAISE NOTICE 'PASS: User B transaction isolation';
+END;
+$$;
+
+-- Switch to User A.
+SELECT set_config(
+    'request.jwt.claim.sub',
+    'bb65b43f-a85e-4098-be4f-307194966c8b',
+    TRUE
+);
+
+DO $$
+DECLARE
+    v_own_count INTEGER;
+    v_foreign_count INTEGER;
+BEGIN
+    SELECT COUNT(*) INTO v_own_count
+    FROM public.transactions
+    WHERE description = 'Temporary source delete test';
+
+    SELECT COUNT(*) INTO v_foreign_count
+    FROM public.transactions
+    WHERE description = 'Task 6 User B isolation test';
+
+    IF v_own_count <> 1 THEN
+        RAISE EXCEPTION 'FAIL: User A cannot see own transaction';
+    END IF;
+
+    IF v_foreign_count <> 0 THEN
+        RAISE EXCEPTION 'FAIL: User A can see User B transaction';
+    END IF;
+
+    RAISE NOTICE 'PASS: User A transaction isolation';
+END;
+$$;
+
+-- Restore User B context for remaining tests.
+SELECT set_config(
+    'request.jwt.claim.sub',
+    '11111111-1111-1111-1111-111111111111',
+    TRUE
+);
 
 DO $$
 DECLARE

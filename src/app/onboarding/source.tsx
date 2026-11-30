@@ -1,6 +1,6 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -15,30 +15,28 @@ import {
 } from 'react-native';
 import InlineError from '../../components/ui/InlineError';
 import OfflineBanner from '../../components/ui/OfflineBanner';
-import { Colors } from '../../constants/colors';
 import { t } from '../../i18n';
 import { getDatabaseErrorKey } from '../../lib/databaseErrors';
-import { cleanPastedAmount } from '../../lib/money';
+import { cleanPastedAmount, sanitizeAmountInput } from '../../lib/money';
 import { useSession } from '../../lib/session';
 import { supabase } from '../../lib/supabase';
-import { useAppTheme } from '../../lib/theme';
 import { useNetworkStatus } from '../../lib/useNetworkStatus';
 import { generateUUID } from '../../lib/uuid';
+import { useTheme } from '../../theme/theme-context';
 
 type SourceType = 'cash' | 'bank' | 'card';
 
 export default function OnboardingSourceScreen() {
   const router = useRouter();
-  const { isDark } = useAppTheme();
+  const { colors } = useTheme();
   const { isOnline } = useNetworkStatus();
-  const { currencyCode, setOnboardingStep, markOnboardingComplete } =
-    useSession();
+  const { currencyCode, setOnboardingStep, markOnboardingComplete } = useSession();
 
   // Keep a stable UUID for idempotent retries (G-FRM-05)
   const sourceIdRef = useRef<string>(generateUUID());
 
   const [type, setType] = useState<SourceType>('cash');
-  const [name, setName] = useState('Cash');
+  const [name, setName] = useState(() => t('onboarding.source.type.cash'));
   const [openingBalance, setOpeningBalance] = useState('0');
   const [isOverdrawn, setIsOverdrawn] = useState(false);
   const [creditLimit, setCreditLimit] = useState('');
@@ -47,42 +45,32 @@ export default function OnboardingSourceScreen() {
   const [error, setError] = useState('');
   const [isSaving, setIsSaving] = useState(false);
 
-  const textColor = isDark ? '#FFFFFF' : '#1C1C1E';
-  const subtextColor = isDark ? '#A1A1AA' : '#64748B';
-  const cardColor = isDark ? '#1E1E1E' : '#FFFFFF';
-  const inputBorder = isDark ? '#3F3F46' : '#CBD5E1';
-  const inputBg = isDark ? '#27272A' : '#F8FAFC';
-  const backgroundColor = isDark ? '#121212' : '#F8FAFC';
-
   const helperExample =
     type === 'bank'
-      ? 'e.g. SBI Savings, HDFC Salary'
+      ? t('onboarding.source.name.example.bank')
       : type === 'card'
-        ? 'e.g. ICICI Amazon Pay card'
-        : 'e.g. Wallet cash';
+        ? t('onboarding.source.name.example.card')
+        : t('onboarding.source.name.example.cash');
 
   const handleTypeChange = (newType: SourceType) => {
     setType(newType);
     setError('');
-    if (
-      newType === 'cash' &&
-      (!name || name === 'Bank Account' || name === 'Credit Card')
-    ) {
-      setName('Cash');
-    } else if (
-      newType === 'bank' &&
-      (!name || name === 'Cash' || name === 'Credit Card')
-    ) {
-      setName('Bank Account');
-    } else if (
-      newType === 'card' &&
-      (!name || name === 'Cash' || name === 'Bank Account')
-    ) {
-      setName('Credit Card');
+    const cashDefault = t('onboarding.source.type.cash');
+    const bankDefault = t('onboarding.source.type.bank');
+    const cardDefault = t('onboarding.source.type.card');
+    if (newType === 'cash' && (!name || name === bankDefault || name === cardDefault)) {
+      setName(cashDefault);
+    } else if (newType === 'bank' && (!name || name === cashDefault || name === cardDefault)) {
+      setName(bankDefault);
+    } else if (newType === 'card' && (!name || name === cashDefault || name === bankDefault)) {
+      setName(cardDefault);
     }
   };
 
-  const handleAmountChange = (val: string, setter: (v: string) => void) => {
+  const handleAmountChange = (
+    val: string,
+    setter: React.Dispatch<React.SetStateAction<string>>,
+  ) => {
     setError('');
     // Check if pasted with symbols
     if (/[₹$,a-zA-Z]/.test(val)) {
@@ -92,10 +80,8 @@ export default function OnboardingSourceScreen() {
         return;
       }
     }
-    // Block multiple decimal points and limit to 2 decimals
-    if (/^\d*\.?\d{0,2}$/.test(val) || val === '') {
-      setter(val);
-    }
+    // G-MON-03/04: keypad rule from money.ts
+    setter((previous) => sanitizeAmountInput(val, previous));
   };
 
   const handleBack = () => {
@@ -108,12 +94,12 @@ export default function OnboardingSourceScreen() {
     const trimmedName = name.trim();
 
     if (!trimmedName) {
-      setError('Please enter a source name.');
+      setError(t('onboarding.source.name.required'));
       return;
     }
 
     if (trimmedName.length > 30) {
-      setError('Source name cannot exceed 30 characters.');
+      setError(t('onboarding.source.name.max_length'));
       return;
     }
 
@@ -168,16 +154,13 @@ export default function OnboardingSourceScreen() {
 
     setIsSaving(true);
     try {
-      const { data, error: rpcError } = await supabase.rpc(
-        'create_first_source',
-        {
-          p_id: sourceIdRef.current,
-          p_type: type,
-          p_name: trimmedName,
-          p_opening: openingNum,
-          p_credit_limit: limitNum,
-        },
-      );
+      const { data, error: rpcError } = await supabase.rpc('create_first_source', {
+        p_id: sourceIdRef.current,
+        p_type: type,
+        p_name: trimmedName,
+        p_opening: openingNum,
+        p_credit_limit: limitNum,
+      });
 
       if (rpcError) {
         const errorKey = getDatabaseErrorKey(rpcError);
@@ -203,61 +186,53 @@ export default function OnboardingSourceScreen() {
 
   return (
     <KeyboardAvoidingView
-      style={[styles.container, { backgroundColor }]}
+      style={[styles.container, { backgroundColor: colors.background }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        keyboardShouldPersistTaps="handled"
-      >
+      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
         <OfflineBanner visible={!isOnline} />
 
         <View style={styles.cardContainer}>
-          <View style={[styles.card, { backgroundColor: cardColor }]}>
+          <View
+            style={[styles.card, { backgroundColor: colors.surface, shadowColor: colors.text }]}
+          >
             {/* Header with Back button */}
             <View style={styles.navHeader}>
               <Pressable
                 onPress={handleBack}
                 style={styles.backButton}
                 accessibilityRole="button"
-                accessibilityLabel="Back to Step 2"
+                accessibilityLabel={t('onboarding.back_to_step', { step: 2 })}
               >
-                <MaterialCommunityIcons
-                  name="arrow-left"
-                  size={24}
-                  color={textColor}
-                />
-                <Text style={[styles.backText, { color: textColor }]}>
-                  Back
-                </Text>
+                <MaterialCommunityIcons name="arrow-left" size={24} color={colors.text} />
+                <Text style={[styles.backText, { color: colors.text }]}>{t('a11y.back')}</Text>
               </Pressable>
 
-              <Text style={[styles.progressText, { color: Colors.primary }]}>
-                Step 3 of 3
+              <Text style={[styles.progressText, { color: colors.primary }]}>
+                {t('onboarding.step', { current: 3, total: 3 })}
               </Text>
             </View>
 
-            <Text style={[styles.title, { color: textColor }]}>
-              Add your first source
+            <Text style={[styles.title, { color: colors.text }]}>
+              {t('onboarding.source.title')}
             </Text>
 
-            <Text style={[styles.subtitle, { color: subtextColor }]}>
-              Add where your money is: a bank account, cash in hand, or a credit
-              card. You can add more later.
+            <Text style={[styles.helper, { color: colors.textSecondary }]}>
+              {t('info.source.firsthelp')}
             </Text>
 
             {/* Source Type Selector */}
-            <Text style={[styles.label, { color: textColor }]}>
-              Source type
+            <Text style={[styles.label, { color: colors.text }]}>
+              {t('onboarding.source.type.label')}
             </Text>
             <View style={styles.typeSelector}>
               {(
                 [
-                  { key: 'cash', label: 'Cash', icon: 'cash' },
-                  { key: 'bank', label: 'Bank account', icon: 'bank' },
+                  { key: 'cash', label: t('onboarding.source.type.cash'), icon: 'cash' },
+                  { key: 'bank', label: t('onboarding.source.type.bank'), icon: 'bank' },
                   {
                     key: 'card',
-                    label: 'Credit card',
+                    label: t('onboarding.source.type.card'),
                     icon: 'credit-card-outline',
                   },
                 ] as const
@@ -270,8 +245,8 @@ export default function OnboardingSourceScreen() {
                     style={[
                       styles.typeButton,
                       {
-                        backgroundColor: isSelected ? Colors.primary : inputBg,
-                        borderColor: isSelected ? Colors.primary : inputBorder,
+                        backgroundColor: isSelected ? colors.primary : colors.inputBackground,
+                        borderColor: isSelected ? colors.primary : colors.border,
                       },
                     ]}
                     accessibilityRole="radio"
@@ -281,12 +256,12 @@ export default function OnboardingSourceScreen() {
                     <MaterialCommunityIcons
                       name={item.icon as any}
                       size={18}
-                      color={isSelected ? '#FFFFFF' : textColor}
+                      color={isSelected ? colors.onPrimary : colors.text}
                     />
                     <Text
                       style={[
                         styles.typeButtonText,
-                        { color: isSelected ? '#FFFFFF' : textColor },
+                        { color: isSelected ? colors.onPrimary : colors.text },
                       ]}
                     >
                       {item.label}
@@ -299,11 +274,11 @@ export default function OnboardingSourceScreen() {
             {/* Source Name Input */}
             <View style={styles.inputGroup}>
               <View style={styles.labelRow}>
-                <Text style={[styles.label, { color: textColor }]}>
-                  Source name
+                <Text style={[styles.label, { color: colors.text }]}>
+                  {t('onboarding.source.name.label')}
                 </Text>
                 {name.length >= 24 && (
-                  <Text style={[styles.counter, { color: subtextColor }]}>
+                  <Text style={[styles.counter, { color: colors.textSecondary }]}>
                     {name.length}/30
                   </Text>
                 )}
@@ -315,19 +290,19 @@ export default function OnboardingSourceScreen() {
                   if (error) setError('');
                 }}
                 maxLength={30}
-                placeholder="e.g. Cash in hand"
-                placeholderTextColor={subtextColor}
+                placeholder={t('onboarding.source.name.placeholder')}
+                placeholderTextColor={colors.textSecondary}
                 style={[
                   styles.input,
                   {
-                    color: textColor,
-                    borderColor: inputBorder,
-                    backgroundColor: inputBg,
+                    color: colors.text,
+                    borderColor: colors.border,
+                    backgroundColor: colors.inputBackground,
                   },
                 ]}
-                accessibilityLabel="Source name"
+                accessibilityLabel={t('onboarding.source.name.label')}
               />
-              <Text style={[styles.helperText, { color: subtextColor }]}>
+              <Text style={[styles.helperText, { color: colors.textSecondary }]}>
                 {helperExample}
               </Text>
             </View>
@@ -335,52 +310,45 @@ export default function OnboardingSourceScreen() {
             {/* Cash & Bank: Opening Balance */}
             {type !== 'card' && (
               <View style={styles.inputGroup}>
-                <Text style={[styles.label, { color: textColor }]}>
-                  Opening balance
+                <Text style={[styles.label, { color: colors.text }]}>
+                  {t('onboarding.source.opening_balance')}
                 </Text>
                 <TextInput
                   value={openingBalance}
-                  onChangeText={(val) =>
-                    handleAmountChange(val, setOpeningBalance)
-                  }
+                  onChangeText={(val) => handleAmountChange(val, setOpeningBalance)}
                   placeholder="0.00"
-                  placeholderTextColor={subtextColor}
+                  placeholderTextColor={colors.textSecondary}
                   keyboardType="decimal-pad"
                   style={[
                     styles.input,
                     {
-                      color: textColor,
-                      borderColor: inputBorder,
-                      backgroundColor: inputBg,
+                      color: colors.text,
+                      borderColor: colors.border,
+                      backgroundColor: colors.inputBackground,
                     },
                   ]}
-                  accessibilityLabel="Opening balance"
+                  accessibilityLabel={t('onboarding.source.opening_balance')}
                 />
 
                 {type === 'bank' && (
                   <View style={styles.switchRow}>
-                    <Text style={[styles.switchLabel, { color: textColor }]}>
-                      This account is overdrawn
+                    <Text style={[styles.switchLabel, { color: colors.text }]}>
+                      {t('label.source.overdrawn')}
                     </Text>
                     <Switch
                       value={isOverdrawn}
                       onValueChange={setIsOverdrawn}
-                      trackColor={{ false: inputBorder, true: Colors.primary }}
-                      thumbColor="#FFFFFF"
+                      trackColor={{ false: colors.border, true: colors.primary }}
+                      thumbColor={colors.onPrimary}
                     />
                   </View>
                 )}
 
-                {(isOverdrawn || Number(openingBalance) < 0) &&
-                  type === 'bank' && (
-                    <View style={styles.warningBox}>
-                      <InlineError
-                        message={t('warn.bank.starts.negative')}
-                        variant="warning"
-                        isDark={isDark}
-                      />
-                    </View>
-                  )}
+                {(isOverdrawn || Number(openingBalance) < 0) && type === 'bank' && (
+                  <View style={styles.warningBox}>
+                    <InlineError message={t('warn.bank.starts.negative')} variant="warning" />
+                  </View>
+                )}
               </View>
             )}
 
@@ -388,73 +356,66 @@ export default function OnboardingSourceScreen() {
             {type === 'card' && (
               <>
                 <View style={styles.inputGroup}>
-                  <Text style={[styles.label, { color: textColor }]}>
-                    Credit limit
+                  <Text style={[styles.label, { color: colors.text }]}>
+                    {t('onboarding.source.credit_limit')}
                   </Text>
                   <TextInput
                     value={creditLimit}
-                    onChangeText={(val) =>
-                      handleAmountChange(val, setCreditLimit)
-                    }
-                    placeholder="e.g. 50000"
-                    placeholderTextColor={subtextColor}
+                    onChangeText={(val) => handleAmountChange(val, setCreditLimit)}
+                    placeholder={t('onboarding.source.credit_limit.placeholder')}
+                    placeholderTextColor={colors.textSecondary}
                     keyboardType="decimal-pad"
                     style={[
                       styles.input,
                       {
-                        color: textColor,
-                        borderColor: inputBorder,
-                        backgroundColor: inputBg,
+                        color: colors.text,
+                        borderColor: colors.border,
+                        backgroundColor: colors.inputBackground,
                       },
                     ]}
-                    accessibilityLabel="Credit limit"
+                    accessibilityLabel={t('onboarding.source.credit_limit')}
                   />
                 </View>
 
                 <View style={styles.inputGroup}>
-                  <Text style={[styles.label, { color: textColor }]}>
-                    Current outstanding
+                  <Text style={[styles.label, { color: colors.text }]}>
+                    {t('onboarding.source.current_outstanding')}
                   </Text>
                   <TextInput
                     value={currentOutstanding}
-                    onChangeText={(val) =>
-                      handleAmountChange(val, setCurrentOutstanding)
-                    }
+                    onChangeText={(val) => handleAmountChange(val, setCurrentOutstanding)}
                     placeholder="0.00"
-                    placeholderTextColor={subtextColor}
+                    placeholderTextColor={colors.textSecondary}
                     keyboardType="decimal-pad"
                     style={[
                       styles.input,
                       {
-                        color: textColor,
-                        borderColor: inputBorder,
-                        backgroundColor: inputBg,
+                        color: colors.text,
+                        borderColor: colors.border,
+                        backgroundColor: colors.inputBackground,
                       },
                     ]}
-                    accessibilityLabel="Current outstanding"
+                    accessibilityLabel={t('onboarding.source.current_outstanding')}
                   />
-                  {Number(creditLimit) > 0 &&
-                    Number(currentOutstanding) > Number(creditLimit) && (
-                      <View style={styles.warningBox}>
-                        <InlineError
-                          message={t('warn.over.limit')}
-                          variant="warning"
-                          isDark={isDark}
-                        />
-                      </View>
-                    )}
+                  {Number(creditLimit) > 0 && Number(currentOutstanding) > Number(creditLimit) && (
+                    <View style={styles.warningBox}>
+                      <InlineError message={t('warn.over.limit')} variant="warning" />
+                    </View>
+                  )}
                 </View>
               </>
             )}
 
             {!!error && (
               <View style={styles.errorContainer}>
-                <InlineError message={error} variant="error" isDark={isDark} />
+                <InlineError message={error} variant="error" />
               </View>
             )}
 
             {!isOnline && (
-              <Text style={styles.offlineHint}>{t('info.offline.save')}</Text>
+              <Text style={[styles.offlineHint, { color: colors.warning }]}>
+                {t('info.offline.save')}
+              </Text>
             )}
 
             <Pressable
@@ -462,16 +423,18 @@ export default function OnboardingSourceScreen() {
               disabled={!isOnline || isSaving}
               style={[
                 styles.primaryButton,
-                { backgroundColor: Colors.primary },
+                { backgroundColor: colors.primary },
                 (!isOnline || isSaving) && styles.disabledButton,
               ]}
               accessibilityRole="button"
-              accessibilityLabel="Finish setup"
+              accessibilityLabel={t('onboarding.source.finish')}
             >
               {isSaving ? (
-                <ActivityIndicator color="#FFFFFF" size="small" />
+                <ActivityIndicator color={colors.onPrimary} size="small" />
               ) : (
-                <Text style={styles.primaryButtonText}>Finish setup</Text>
+                <Text style={[styles.primaryButtonText, { color: colors.onPrimary }]}>
+                  {t('onboarding.source.finish')}
+                </Text>
               )}
             </Pressable>
           </View>
@@ -498,7 +461,6 @@ const styles = StyleSheet.create({
   card: {
     borderRadius: 16,
     padding: 26,
-    shadowColor: '#000000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.08,
     shadowRadius: 12,
@@ -536,6 +498,7 @@ const styles = StyleSheet.create({
     lineHeight: 21,
     marginBottom: 20,
   },
+  helper: { fontSize: 14, marginBottom: 12 },
   label: {
     fontSize: 14,
     fontWeight: '600',
@@ -600,7 +563,6 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   offlineHint: {
-    color: '#D97706',
     fontSize: 13,
     marginBottom: 10,
     textAlign: 'center',
@@ -613,7 +575,6 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   primaryButtonText: {
-    color: '#FFFFFF',
     fontSize: 16,
     fontWeight: '700',
   },

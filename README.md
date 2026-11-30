@@ -8,8 +8,6 @@ Supported devices: iPhone with iOS 16.4 or later (iPhone only, no iPad layout). 
 
 WPT 201 - A is a privacy-focused personal expense management application built with Expo, React Native and TypeScript.
 
-The BRD and PRD specify Android 9+ and iOS 15.1+. The current Expo SDK 57 configuration requires a separate team decision because its supported iOS minimum is higher.
-
 ## Prerequisites
 
 - Node.js LTS
@@ -67,6 +65,8 @@ Configure these variables in your `.env` file:
 - `EXPO_PUBLIC_WEB_URL` — Your application website URL.
 
 Never commit `.env` or expose secret keys.
+
+**How to get the real values:** message the Echo team lead privately (never on Planka, GitHub or the group chat). Echo sends the Project URL and the public (publishable) key only. The secret (service role) key is never shared and never goes in the app.
 
 ## Running the Application
 

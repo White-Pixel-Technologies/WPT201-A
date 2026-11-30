@@ -10,12 +10,7 @@ export function getDatabaseErrorKey(error: unknown): string {
     hint?: string;
   };
 
-  const errorText = [
-    err.code,
-    err.message,
-    err.details,
-    err.hint,
-  ]
+  const errorText = [err.code, err.message, err.details, err.hint]
     .filter(Boolean)
     .join(' ')
     .toUpperCase();
@@ -26,8 +21,8 @@ export function getDatabaseErrorKey(error: unknown): string {
 
   if (
     errorText.includes('FINANCIAL_SOURCES_UNIQUE_NAME') ||
-    errorText.includes('UNIQUE_NAME') ||
-    errorText.includes('DUPLICATE KEY')
+    errorText.includes('SOURCES_USER_ID_NAME_KEY') ||
+    errorText.includes('SOURCES_NAME_USER_ID_UNIQUE')
   ) {
     return 'err.name.duplicate.source';
   }
@@ -40,18 +35,15 @@ export function getDatabaseErrorKey(error: unknown): string {
     return 'info.source.has.txns';
   }
 
-  if (
-    errorText.includes('WPT_BAL_MAX') ||
-    errorText.includes('WPT_BAL_MIN') ||
-    errorText.includes('BAL-10')
-  ) {
+  if (errorText.includes('WPT_BAL_MIN')) {
+    return 'err.amount.min';
+  }
+
+  if (errorText.includes('WPT_BAL_MAX') || errorText.includes('BAL-10')) {
     return 'err.amount.max';
   }
 
-  if (
-    errorText.includes('EC-SRC-04') ||
-    errorText.includes('SOURCES_OPENING_SIGN')
-  ) {
+  if (errorText.includes('EC-SRC-04') || errorText.includes('SOURCES_OPENING_SIGN')) {
     return 'err.source.negative_cash';
   }
 
@@ -59,10 +51,7 @@ export function getDatabaseErrorKey(error: unknown): string {
     return 'err.source.type_locked';
   }
 
-  if (
-    errorText.includes('NETWORK') ||
-    errorText.includes('FETCH')
-  ) {
+  if (errorText.includes('NETWORK') || errorText.includes('FETCH')) {
     return 'err.network.save';
   }
 
