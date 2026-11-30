@@ -1,17 +1,18 @@
-import { Stack } from 'expo-router';
+import { Link, Stack } from 'expo-router';
 import { ScrollView, StyleSheet, Text } from 'react-native';
+import { t } from '../i18n';
 
 export default function PrivacyPolicy() {
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <Stack.Screen options={{ title: 'Privacy Policy' }} />
 
-      <Text style={styles.title}>WPT 201 - A Privacy Policy</Text>
-      <Text style={styles.updated}>Last updated: November 19, 2026</Text>
+      <Text style={styles.title}>{t('about.appName')} Privacy Policy</Text>
+      <Text style={styles.updated}>Last updated: Sat, 28 Nov 2026</Text>
 
       <Text style={styles.body}>
-        This Privacy Policy explains what information WPT 201 - A collects, how it is stored, and
-        how you can manage or delete your information.
+        This Privacy Policy explains what information {t('about.appName')} collects, how it is
+        stored, and how you can manage or delete your information.
       </Text>
 
       <Text style={styles.heading}>1. Information We Collect</Text>
@@ -90,7 +91,11 @@ export default function PrivacyPolicy() {
         3. Follow the instructions and confirm deletion.
         {'\n\n'}
         Account deletion is permanent. Your account and associated entries will be deleted. You can
-        also visit the Delete Account page at /delete-account for instructions.
+        also visit the{' '}
+        <Link href="/delete-account" style={styles.link}>
+          Delete Account page
+        </Link>{' '}
+        for instructions.
       </Text>
 
       <Text style={styles.heading}>10. Privacy Complaints and Contact</Text>
@@ -126,6 +131,7 @@ const styles = StyleSheet.create({
     marginTop: 22,
     marginBottom: 8,
   },
+  link: { textDecorationLine: 'underline' },
   body: {
     fontSize: 15,
     lineHeight: 24,
