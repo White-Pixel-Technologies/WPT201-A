@@ -1,22 +1,30 @@
 import { Link, Stack } from 'expo-router';
 import { ScrollView, StyleSheet, Text } from 'react-native';
 import { t } from '../../i18n';
+import { useTheme } from '../../theme/theme-context';
 
 export default function PrivacyPolicy() {
+  const { colors } = useTheme();
+
   return (
-    <ScrollView contentContainerStyle={styles.container}>
+    <ScrollView
+      style={[styles.scrollView, { backgroundColor: colors.background }]}
+      contentContainerStyle={[styles.container, { backgroundColor: colors.background }]}
+    >
       <Stack.Screen options={{ title: 'Privacy Policy' }} />
 
-      <Text style={styles.title}>{t('about.appName')} Privacy Policy</Text>
-      <Text style={styles.updated}>Last updated: Sat, 28 Nov 2026</Text>
-
-      <Text style={styles.body}>
-        This Privacy Policy explains what information {t('about.appName')} collects, how it is
-        stored, and how you can manage or delete your information.
+      <Text style={[styles.title, { color: colors.text }]}>{t('app.name')} Privacy Policy</Text>
+      <Text style={[styles.updated, { color: colors.textMuted }]}>
+        Last updated: Sat, 28 Nov 2026
       </Text>
 
-      <Text style={styles.heading}>1. Information We Collect</Text>
-      <Text style={styles.body}>
+      <Text style={[styles.body, { color: colors.textSecondary }]}>
+        This Privacy Policy explains what information {t('app.name')} collects, how it is stored,
+        and how you can manage or delete your information.
+      </Text>
+
+      <Text style={[styles.heading, { color: colors.text }]}>1. Information We Collect</Text>
+      <Text style={[styles.body, { color: colors.textSecondary }]}>
         When you create an account, we collect your name, email address and password. Your password
         is stored in a protected form.
         {'\n\n'}
@@ -25,14 +33,14 @@ export default function PrivacyPolicy() {
         app lock, stay only on your phone.
       </Text>
 
-      <Text style={styles.heading}>2. Where Your Data Is Stored</Text>
-      <Text style={styles.body}>
+      <Text style={[styles.heading, { color: colors.text }]}>2. Where Your Data Is Stored</Text>
+      <Text style={[styles.body, { color: colors.textSecondary }]}>
         Your account information and financial entries are stored securely using Supabase in the
         Mumbai region of India.
       </Text>
 
-      <Text style={styles.heading}>3. Who Can See Your Information</Text>
-      <Text style={styles.body}>
+      <Text style={[styles.heading, { color: colors.text }]}>3. Who Can See Your Information</Text>
+      <Text style={[styles.body, { color: colors.textSecondary }]}>
         Only you can see your financial entries. Your personal information and financial data are
         not shared with other users or used for advertising.
         {'\n\n'}
@@ -40,8 +48,8 @@ export default function PrivacyPolicy() {
         descriptions, and never sells data.
       </Text>
 
-      <Text style={styles.heading}>4. Services We Use</Text>
-      <Text style={styles.body}>
+      <Text style={[styles.heading, { color: colors.text }]}>4. Services We Use</Text>
+      <Text style={[styles.body, { color: colors.textSecondary }]}>
         We use the following services to operate the app:
         {'\n\n'}• Supabase: Handles account login and database storage.
         {'\n'}• Cloudflare Pages: Shows the website version of the app. It does not store your
@@ -50,25 +58,25 @@ export default function PrivacyPolicy() {
         address.
       </Text>
 
-      <Text style={styles.heading}>5. Sign-in Method</Text>
-      <Text style={styles.body}>
+      <Text style={[styles.heading, { color: colors.text }]}>5. Sign-in Method</Text>
+      <Text style={[styles.body, { color: colors.textSecondary }]}>
         You can sign in using your email address and password only. Google and Apple sign-in are not
         available in this version.
       </Text>
 
-      <Text style={styles.heading}>6. How Long We Keep Your Data</Text>
-      <Text style={styles.body}>
+      <Text style={[styles.heading, { color: colors.text }]}>6. How Long We Keep Your Data</Text>
+      <Text style={[styles.body, { color: colors.textSecondary }]}>
         We keep your account information and financial entries until you delete your account.
       </Text>
 
-      <Text style={styles.heading}>7. What the App Does Not Do</Text>
-      <Text style={styles.body}>
+      <Text style={[styles.heading, { color: colors.text }]}>7. What the App Does Not Do</Text>
+      <Text style={[styles.body, { color: colors.textSecondary }]}>
         The app never reads your SMS messages or notifications. It never moves money or makes
         payments. It does not show advertisements or use tracking tools.
       </Text>
 
-      <Text style={styles.heading}>8. Permissions</Text>
-      <Text style={styles.body}>
+      <Text style={[styles.heading, { color: colors.text }]}>8. Permissions</Text>
+      <Text style={[styles.body, { color: colors.textSecondary }]}>
         The app asks for only the following permissions when needed:
         {'\n\n'}• Notifications: Requested only when you turn on a reminder.
         {'\n'}• Face ID or fingerprint: Used only when you turn on app lock.
@@ -80,8 +88,8 @@ export default function PrivacyPolicy() {
         require additional permissions. The website does not ask for permissions.
       </Text>
 
-      <Text style={styles.heading}>9. How to Delete Your Account</Text>
-      <Text style={styles.body}>
+      <Text style={[styles.heading, { color: colors.text }]}>9. How to Delete Your Account</Text>
+      <Text style={[styles.body, { color: colors.textSecondary }]}>
         You can permanently delete your account from the app:
         {'\n\n'}
         1. Open the app and go to Settings.
@@ -92,14 +100,16 @@ export default function PrivacyPolicy() {
         {'\n\n'}
         Account deletion is permanent. Your account and associated entries will be deleted. You can
         also visit the{' '}
-        <Link href="/delete-account" style={styles.link}>
+        <Link href="/delete-account" style={[styles.link, { color: colors.primary }]}>
           Delete Account page
         </Link>{' '}
         for instructions.
       </Text>
 
-      <Text style={styles.heading}>10. Privacy Complaints and Contact</Text>
-      <Text style={styles.body}>
+      <Text style={[styles.heading, { color: colors.text }]}>
+        10. Privacy Complaints and Contact
+      </Text>
+      <Text style={[styles.body, { color: colors.textSecondary }]}>
         If you have any questions or privacy complaints, contact us at:
         {'\n\n'}
         contactus@whitepixeltechnologies.in
@@ -109,25 +119,24 @@ export default function PrivacyPolicy() {
 }
 
 const styles = StyleSheet.create({
+  scrollView: {
+    flex: 1,
+  },
   container: {
     padding: 24,
     paddingBottom: 48,
-    backgroundColor: '#FFFFFF',
   },
   title: {
     fontSize: 28,
     fontWeight: '700',
-    color: '#111111',
     marginBottom: 8,
   },
   updated: {
-    color: '#777777',
     marginBottom: 24,
   },
   heading: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#111111',
     marginTop: 22,
     marginBottom: 8,
   },
@@ -135,6 +144,5 @@ const styles = StyleSheet.create({
   body: {
     fontSize: 15,
     lineHeight: 24,
-    color: '#444444',
   },
 });

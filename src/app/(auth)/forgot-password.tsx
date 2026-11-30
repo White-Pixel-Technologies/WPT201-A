@@ -4,7 +4,6 @@ import { Link } from 'expo-router';
 import { useSession } from '../../lib/session';
 import { useNetworkStatus } from '../../lib/useNetworkStatus';
 import { useTheme } from '../../theme/theme-context';
-import OfflineBanner from '../../components/ui/OfflineBanner';
 import { t } from '../../i18n';
 
 export default function ForgotPassword() {
@@ -52,8 +51,6 @@ export default function ForgotPassword() {
 
   return (
     <ScrollView contentContainerStyle={[styles.container, { backgroundColor: colors.background }]}>
-      <OfflineBanner visible={!isOnline} />
-
       <Text style={[styles.title, { color: colors.text }]}>{t('forgot.title')}</Text>
 
       {message ? (

@@ -6,7 +6,6 @@ import { useSession } from '../../lib/session';
 import { supabase } from '../../lib/supabase';
 import { useNetworkStatus } from '../../lib/useNetworkStatus';
 import { useTheme } from '../../theme/theme-context';
-import OfflineBanner from '../../components/ui/OfflineBanner';
 import { t } from '../../i18n';
 
 type ResetStatus = 'checking' | 'ready' | 'invalid';
@@ -180,8 +179,6 @@ export default function ResetPassword() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <OfflineBanner visible={!isOnline} />
-
       <Text style={[styles.title, { color: colors.text }]}>{t('reset.title')}</Text>
 
       {message ? (

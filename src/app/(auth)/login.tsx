@@ -13,7 +13,6 @@ import { useSession } from '../../lib/session';
 import { supabase } from '../../lib/supabase';
 import { useNetworkStatus } from '../../lib/useNetworkStatus';
 import { useTheme } from '../../theme/theme-context';
-import OfflineBanner from '../../components/ui/OfflineBanner';
 import { VERIFY_REDIRECT_URL } from '../../constants/urls';
 import { rememberReturnPath } from '../../lib/routing';
 import { t } from '../../i18n';
@@ -123,8 +122,6 @@ export default function Login() {
 
   return (
     <ScrollView contentContainerStyle={[styles.container, { backgroundColor: colors.background }]}>
-      <OfflineBanner visible={!isOnline} />
-
       <Text style={[styles.title, { color: colors.text }]}>{t('login.title')}</Text>
       <Text style={[styles.subtitle, { color: colors.textSecondary }]}>{t('login.subtitle')}</Text>
 

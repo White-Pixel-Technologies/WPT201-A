@@ -98,11 +98,11 @@ function findDuplicateJsonKeys(rawJson: string): string[] {
 }
 
 describe('i18n shared text (en.json & t)', () => {
-  it('loads English translation messages with all 287 keys', () => {
+  it('loads English translation messages with all 290 keys', () => {
     expect(en).toBeDefined();
     expect(typeof en).toBe('object');
     expect(Array.isArray(en)).toBe(false);
-    expect(Object.keys(en)).toHaveLength(287);
+    expect(Object.keys(en)).toHaveLength(290);
   });
 
   it('exports both named and default t function', () => {
@@ -140,6 +140,9 @@ describe('i18n shared text (en.json & t)', () => {
       'login.password',
       'login.loading',
       'login.signup.prompt',
+      'signup.subtitle',
+      'signup.loading',
+      'signup.login.prompt',
       'forgot.title',
       'forgot.helper',
       'forgot.email.placeholder',
@@ -155,6 +158,9 @@ describe('i18n shared text (en.json & t)', () => {
     }
 
     expect(t('reset.request_new')).toBe('Send new link');
+    expect(t('signup.subtitle')).toBe('Start managing your money with WPT 201 - A.');
+    expect(t('signup.loading')).toBe('Creating account...');
+    expect(t('signup.login.prompt')).toBe('Already have an account?');
   });
 
   it('fills {app} automatically from app.name', () => {
