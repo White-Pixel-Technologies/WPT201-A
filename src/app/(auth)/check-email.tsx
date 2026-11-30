@@ -71,10 +71,10 @@ export default function CheckEmail() {
       <OfflineBanner visible={!isOnline} />
 
       <Text style={[styles.icon, { color: colors.primary }]}>✉</Text>
-      <Text style={[styles.title, { color: colors.text }]}>Check your email</Text>
+      <Text style={[styles.title, { color: colors.text }]}>{t('checkemail.title')}</Text>
 
       <Text style={[styles.message, { color: colors.textSecondary }]}>
-        {t('info.signup.check', { email: email || 'your email' })}
+        {t('info.signup.check', { email: email || t('checkemail.fallback_email') })}
       </Text>
 
       {!!email && <Text style={[styles.email, { color: colors.text }]}>{email}</Text>}
@@ -104,16 +104,20 @@ export default function CheckEmail() {
         }}
       >
         <Text style={[styles.buttonText, { color: colors.onPrimary }]}>
-          {loading ? 'Sending...' : seconds > 0 ? `Resend email (${seconds}s)` : 'Resend email'}
+          {loading
+            ? t('forgot.sending')
+            : seconds > 0
+              ? t('checkemail.resend.countdown', { seconds })
+              : t('action.resend_email')}
         </Text>
       </Pressable>
 
       <Link href="/(auth)/signup" style={[styles.link, { color: colors.primary }]}>
-        Use a different email
+        {t('checkemail.different_email')}
       </Link>
 
       <Link href="/(auth)/login" style={[styles.link, { color: colors.primary }]}>
-        Go to log in
+        {t('verify.go_to_login')}
       </Link>
     </View>
   );

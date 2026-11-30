@@ -8,7 +8,7 @@ export default function Signup() {
     <>
       <PlaceholderScreen title={t('signup.title')} />
       <PrivacyPolicyLink />
-      <Link href="/terms">Terms of Use</Link>
+      <Link href="/terms">{t('welcome.consent.terms')}</Link>
     </>
   );
 }

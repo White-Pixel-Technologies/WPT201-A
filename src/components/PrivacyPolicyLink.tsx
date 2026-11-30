@@ -1,17 +1,18 @@
 import { Link } from 'expo-router';
 import { StyleSheet, Text } from 'react-native';
 import { Colors } from '../constants/colors';
+import { t } from '../i18n';
 
 export default function PrivacyPolicyLink() {
   return (
     <Text style={styles.text}>
-      By continuing you agree to our{' '}
+      {t('welcome.consent.prefix')}{' '}
       <Link href="/terms" style={styles.link}>
-        Terms
-      </Link>
-      {' and '}
+        {t('welcome.consent.terms')}
+      </Link>{' '}
+      {t('welcome.consent.and')}{' '}
       <Link href="/privacy" style={styles.link}>
-        Privacy Policy
+        {t('welcome.consent.privacy')}
       </Link>
       .
     </Text>
