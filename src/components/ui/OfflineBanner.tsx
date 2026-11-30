@@ -8,15 +8,12 @@ type OfflineBannerProps = {
 };
 
 export default function OfflineBanner({ visible }: OfflineBannerProps) {
-  // D3: Use theme warning token and computed background from theme colors.
-  const { colors, resolvedMode } = useTheme();
-  const isDark = resolvedMode === 'dark';
+  // D3: Use semantic warning tokens from ThemeContext.
+  const { colors } = useTheme();
 
   if (!visible) return null;
 
-  // warning token: light='#854F0B' (brown-amber), dark='#EF9F27' (amber).
-  // Background: a tinted surface derived from warning hue.
-  const bannerBg = isDark ? '#3D3218' : '#FFF1CC';
+  const bannerBg = colors.warningBackground;
   const textColor = colors.warning;
 
   return (
