@@ -129,6 +129,34 @@ describe('i18n shared text (en.json & t)', () => {
     expect(t('settings.logout')).toBe('Log out');
   });
 
+  it('resolves D5 auth and D6 password reset translations', () => {
+    const authKeys = [
+      'err.password.required',
+      'checkemail.title',
+      'checkemail.different_email',
+      'checkemail.fallback_email',
+      'login.title',
+      'login.subtitle',
+      'login.password',
+      'login.loading',
+      'login.signup.prompt',
+      'forgot.title',
+      'forgot.helper',
+      'forgot.email.placeholder',
+      'forgot.back',
+      'forgot.sending',
+      'forgot.submit',
+      'reset.request_new',
+    ] as const;
+
+    for (const key of authKeys) {
+      expect(en[key]).toBeTruthy();
+      expect(t(key)).not.toBe(key);
+    }
+
+    expect(t('reset.request_new')).toBe('Send new link');
+  });
+
   it('fills {app} automatically from app.name', () => {
     expect(t('login.subtitle')).toBe('Log in to your WPT 201 - A account.');
     expect(t('confirm.logout.title')).toBe('Log out of WPT 201 - A on this device?');
