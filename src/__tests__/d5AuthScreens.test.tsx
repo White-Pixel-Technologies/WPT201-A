@@ -6,6 +6,7 @@ import RootLayout from '../app/_layout';
 import Welcome from '../app/(auth)/welcome';
 import Signup from '../app/(auth)/signup';
 import Login from '../app/(auth)/login';
+import CheckEmail from '../app/(auth)/check-email';
 import PrivacyPolicy from '../app/(public)/privacy';
 import ResetPassword from '../app/(public)/reset-password';
 import TermsOfUse from '../app/(public)/terms';
@@ -377,17 +378,40 @@ describe('Global offline banner', () => {
   it.each([
     ['Signup', Signup],
     ['Login', Login],
+    ['Check Email', CheckEmail],
+    ['Reset Password', ResetPassword],
   ])('shows exactly one global banner on %s while offline', (_screen, Route) => {
-    mockIsOnline = false;
-    mockStackRoute = Route;
+    const shouldUseFakeTimers = Route === CheckEmail;
 
-    const renderer = render(<RootLayout />);
+    if (shouldUseFakeTimers) {
+      jest.useFakeTimers();
+    }
 
-    expect(renderer.root.findAllByType(OfflineBanner)).toHaveLength(1);
-    expect(visibleText(renderer).split(t('info.offline'))).toHaveLength(2);
+    let renderer!: ReactTestRenderer;
 
-    if (Route === Signup) {
-      expect(findButton(renderer, t('signup.submit')).props.disabled).toBe(true);
+    try {
+      mockIsOnline = false;
+      mockStackRoute = Route;
+
+      renderer = render(<RootLayout />);
+
+      expect(renderer.root.findAllByType(OfflineBanner)).toHaveLength(1);
+      expect(visibleText(renderer).split(t('info.offline'))).toHaveLength(2);
+
+      if (Route === Signup) {
+        expect(findButton(renderer, t('signup.submit')).props.disabled).toBe(true);
+      }
+    } finally {
+      if (renderer) {
+        act(() => {
+          renderer.unmount();
+        });
+      }
+
+      if (shouldUseFakeTimers) {
+        jest.clearAllTimers();
+        jest.useRealTimers();
+      }
     }
   });
 });
