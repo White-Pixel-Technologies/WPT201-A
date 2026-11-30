@@ -26,7 +26,7 @@ export default function InlineError({
 }: InlineErrorProps) {
   // D3: Use ThemeContext as the authoritative theme signal.
   // Caller can override via isDark prop for backwards compatibility.
-  const { colors: themeColors, resolvedMode } = useTheme();
+  const { colors: themeColors } = useTheme();
   const palette = themeColors;
 
   const paletteByVariant = {
