@@ -22,8 +22,7 @@ export default function EmptyState({
 }: EmptyStateProps) {
   const { colors } = useTheme();
   const handleAction = onAction ?? onAddSource;
-  const resolvedActionLabel =
-    actionLabel ?? (onAddSource ? t('action.add.source') : undefined);
+  const resolvedActionLabel = actionLabel ?? (onAddSource ? t('action.add.source') : undefined);
   const resolvedTitle = title ?? t('empty.state.sources');
   const renderIcon = () => {
     if (React.isValidElement(icon)) {
@@ -44,9 +43,7 @@ export default function EmptyState({
       {renderIcon()}
       <Text style={[styles.title, { color: colors.text }]}>{resolvedTitle}</Text>
       {description ? (
-        <Text style={[styles.description, { color: colors.textSecondary }]}>
-          {description}
-        </Text>
+        <Text style={[styles.description, { color: colors.textSecondary }]}>{description}</Text>
       ) : null}
       {handleAction && resolvedActionLabel ? (
         <Pressable
