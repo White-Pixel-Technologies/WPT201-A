@@ -13,7 +13,7 @@ import { useForm, Controller, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useAppTheme } from '../../lib/theme';
+import { useTheme } from '../../theme/theme-context';
 import { useSafeSave } from '../../lib/useSafeSave';
 import { useSession } from '../../lib/session';
 import { supabase } from '../../lib/supabase';
@@ -22,7 +22,6 @@ import { t } from '../../i18n';
 import { formatAmount, cleanPastedAmount, sanitizeAmountInput } from '../../lib/money';
 import ConfirmSheet from '../ui/ConfirmSheet';
 import InlineError from '../ui/InlineError';
-import { Colors } from '../../constants/colors';
 
 const MAX_SOURCES = 50;
 
@@ -45,8 +44,8 @@ const createSourceSchema = (existingSources: { id?: string; name: string }[], cu
     name: z
       .string()
       .trim()
-      .min(1, 'Please enter a source name.')
-      .max(30, 'Source name cannot exceed 30 characters.')
+      .min(1, t('source.form.name.required'))
+      .max(30, t('source.form.name.max_length'))
       .refine(
         (val) => {
           const lower = val.trim().toLowerCase();
@@ -152,7 +151,8 @@ export default function SourceForm({
   onCancel,
 }: SourceFormProps) {
   const isEditing = !!initialSource;
-  const { isDark } = useAppTheme();
+  const { colors, resolvedMode } = useTheme();
+  const isDark = resolvedMode === 'dark';
   const { currencyCode } = useSession();
   const { save, isSaving, isOnline, errorMessage, clearError } = useSafeSave();
 
@@ -162,11 +162,11 @@ export default function SourceForm({
   // Stable ID ref preserved across re-renders and retries
   const sourceIdRef = useRef<string | null>(null);
 
-  const textColor = isDark ? '#FFFFFF' : '#1C1C1E';
-  const subtextColor = isDark ? '#A1A1AA' : '#64748B';
-  const cardColor = isDark ? '#1E1E1E' : '#FFFFFF';
-  const inputBorder = isDark ? '#3F3F46' : '#CBD5E1';
-  const inputBg = isDark ? '#27272A' : '#F8FAFC';
+  const textColor = colors.text;
+  const subtextColor = colors.textSecondary;
+  const cardColor = colors.surface;
+  const inputBorder = colors.border;
+  const inputBg = colors.inputBackground;
 
   const defaultValues: FormValues = useMemo(() => {
     if (initialSource) {
@@ -212,10 +212,10 @@ export default function SourceForm({
 
   const helperExample =
     selectedType === 'bank'
-      ? 'e.g. SBI Savings, HDFC Salary'
+      ? t('onboarding.source.name.example.bank')
       : selectedType === 'card'
-        ? 'e.g. ICICI Amazon Pay card'
-        : 'e.g. Wallet cash';
+        ? t('onboarding.source.name.example.card')
+        : t('onboarding.source.name.example.cash');
 
   const handleAmountInput = (val: string, field: 'openingAmount' | 'creditLimit') => {
     clearError();
@@ -346,26 +346,24 @@ export default function SourceForm({
 
   return (
     <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-      <View style={[styles.card, { backgroundColor: cardColor }]}>
+      <View style={[styles.card, { backgroundColor: cardColor, shadowColor: colors.text }]}>
         <Text style={[styles.heading, { color: textColor }]}>
-          {isEditing ? 'Edit Source' : 'Add Source'}
+          {isEditing ? t('source.edit.title') : t('source.add.title')}
         </Text>
 
         {/* Read-only Current Balance at top when Editing (SRC-13) */}
         {isEditing && initialSource && (
-          <View
-            style={[styles.currentBalanceCard, { backgroundColor: isDark ? '#27272A' : '#F1F5F9' }]}
-          >
+          <View style={[styles.currentBalanceCard, { backgroundColor: colors.surfaceSecondary }]}>
             <Text style={[styles.currentBalanceLabel, { color: subtextColor }]}>
               {initialSource.type === 'card'
-                ? 'Current Outstanding (read-only)'
-                : 'Current Balance (read-only)'}
+                ? t('source.form.current_outstanding')
+                : t('source.form.current_balance')}
             </Text>
             <Text
               style={[
                 styles.currentBalanceValue,
                 {
-                  color: initialSource.current_amount < 0 ? '#DC2626' : Colors.primary,
+                  color: initialSource.current_amount < 0 ? colors.error : colors.primary,
                 },
               ]}
             >
@@ -375,29 +373,29 @@ export default function SourceForm({
         )}
 
         {/* Source Type Selector (SRC-01, SRC-13) */}
-        <Text style={[styles.label, { color: textColor }]}>Source type</Text>
+        <Text style={[styles.label, { color: textColor }]}>{t('source.form.type.label')}</Text>
         {isEditing ? (
           <View style={styles.lockedTypeContainer}>
             <Text style={[styles.lockedTypeText, { color: textColor }]}>
               {selectedType === 'bank'
-                ? 'Bank account'
+                ? t('source.form.type.bank')
                 : selectedType === 'card'
-                  ? 'Credit card'
-                  : 'Cash'}
+                  ? t('source.form.type.card')
+                  : t('source.form.type.cash')}
             </Text>
             <Text style={[styles.helperText, { color: subtextColor }]}>
-              To change type, add a new source.
+              {t('info.source.type.locked')}
             </Text>
           </View>
         ) : (
           <View style={styles.typeSelector}>
             {(
               [
-                { key: 'bank', label: 'Bank account', icon: 'bank' },
-                { key: 'cash', label: 'Cash', icon: 'cash' },
+                { key: 'bank', label: t('source.form.type.bank'), icon: 'bank' },
+                { key: 'cash', label: t('source.form.type.cash'), icon: 'cash' },
                 {
                   key: 'card',
-                  label: 'Credit card',
+                  label: t('source.form.type.card'),
                   icon: 'credit-card-outline',
                 },
               ] as const
@@ -414,8 +412,8 @@ export default function SourceForm({
                   style={[
                     styles.typeButton,
                     {
-                      backgroundColor: isSelected ? Colors.primary : inputBg,
-                      borderColor: isSelected ? Colors.primary : inputBorder,
+                      backgroundColor: isSelected ? colors.primary : inputBg,
+                      borderColor: isSelected ? colors.primary : inputBorder,
                     },
                   ]}
                   accessibilityRole="radio"
@@ -425,10 +423,13 @@ export default function SourceForm({
                   <MaterialCommunityIcons
                     name={item.icon as any}
                     size={18}
-                    color={isSelected ? '#FFFFFF' : textColor}
+                    color={isSelected ? colors.onPrimary : textColor}
                   />
                   <Text
-                    style={[styles.typeButtonText, { color: isSelected ? '#FFFFFF' : textColor }]}
+                    style={[
+                      styles.typeButtonText,
+                      { color: isSelected ? colors.onPrimary : textColor },
+                    ]}
                   >
                     {item.label}
                   </Text>
@@ -441,7 +442,7 @@ export default function SourceForm({
         {/* Source Name Field */}
         <View style={styles.inputGroup}>
           <View style={styles.labelRow}>
-            <Text style={[styles.label, { color: textColor }]}>Source name</Text>
+            <Text style={[styles.label, { color: textColor }]}>{t('source.form.name.label')}</Text>
             {watchedName?.length >= 24 && (
               <Text style={[styles.counter, { color: subtextColor }]}>{watchedName.length}/30</Text>
             )}
@@ -458,34 +459,32 @@ export default function SourceForm({
                   setFormError('');
                 }}
                 maxLength={30}
-                placeholder="Enter source name"
+                placeholder={t('source.form.name.placeholder')}
                 placeholderTextColor={subtextColor}
                 style={[
                   styles.input,
                   {
                     color: textColor,
-                    borderColor: errors.name ? '#DC2626' : inputBorder,
+                    borderColor: errors.name ? colors.error : inputBorder,
                     backgroundColor: inputBg,
                   },
                 ]}
-                accessibilityLabel="Source name"
+                accessibilityLabel={t('source.form.name.label')}
               />
             )}
           />
           <Text style={[styles.helperText, { color: subtextColor }]}>{helperExample}</Text>
-          {errors.name && <Text style={styles.fieldError}>{errors.name.message}</Text>}
+          {errors.name && (
+            <Text style={[styles.fieldError, { color: colors.error }]}>{errors.name.message}</Text>
+          )}
         </View>
 
         {/* Opening Balance / Outstanding Field */}
         <View style={styles.inputGroup}>
           <Text style={[styles.label, { color: textColor }]}>
-            {isEditing
-              ? selectedType === 'card'
-                ? 'Opening outstanding (when added)'
-                : 'Opening balance (when added)'
-              : selectedType === 'card'
-                ? 'Current outstanding'
-                : 'Opening balance'}
+            {selectedType === 'card'
+              ? t('source.form.current_outstanding')
+              : t('source.form.opening_balance')}
           </Text>
 
           <Controller
@@ -502,18 +501,18 @@ export default function SourceForm({
                   styles.input,
                   {
                     color: textColor,
-                    borderColor: errors.openingAmount ? '#DC2626' : inputBorder,
+                    borderColor: errors.openingAmount ? colors.error : inputBorder,
                     backgroundColor: inputBg,
                   },
                 ]}
-                accessibilityLabel="Opening balance"
+                accessibilityLabel={t('source.form.opening_balance')}
               />
             )}
           />
 
           {isEditing && (
             <Text style={[styles.helperText, { color: subtextColor }]}>
-              Changing this updates the current balance by the same amount.
+              {t('info.source.opening.help')}
             </Text>
           )}
 
@@ -521,7 +520,7 @@ export default function SourceForm({
           {selectedType === 'bank' && (
             <View style={styles.switchRow}>
               <Text style={[styles.switchLabel, { color: textColor }]}>
-                This account is overdrawn
+                {t('label.source.overdrawn')}
               </Text>
               <Controller
                 control={control}
@@ -530,8 +529,8 @@ export default function SourceForm({
                   <Switch
                     value={value}
                     onValueChange={onChange}
-                    trackColor={{ false: inputBorder, true: Colors.primary }}
-                    thumbColor="#FFFFFF"
+                    trackColor={{ false: inputBorder, true: colors.primary }}
+                    thumbColor={colors.onPrimary}
                   />
                 )}
               />
@@ -549,14 +548,18 @@ export default function SourceForm({
           )}
 
           {errors.openingAmount && (
-            <Text style={styles.fieldError}>{errors.openingAmount.message}</Text>
+            <Text style={[styles.fieldError, { color: colors.error }]}>
+              {errors.openingAmount.message}
+            </Text>
           )}
         </View>
 
         {/* Credit Limit Field (Cards Only) */}
         {selectedType === 'card' && (
           <View style={styles.inputGroup}>
-            <Text style={[styles.label, { color: textColor }]}>Credit limit</Text>
+            <Text style={[styles.label, { color: textColor }]}>
+              {t('source.form.credit_limit')}
+            </Text>
             <Controller
               control={control}
               name="creditLimit"
@@ -564,18 +567,18 @@ export default function SourceForm({
                 <TextInput
                   value={value ?? ''}
                   onChangeText={(val) => handleAmountInput(val, 'creditLimit')}
-                  placeholder="e.g. 50000"
+                  placeholder={t('source.form.credit_limit.placeholder')}
                   placeholderTextColor={subtextColor}
                   keyboardType="decimal-pad"
                   style={[
                     styles.input,
                     {
                       color: textColor,
-                      borderColor: errors.creditLimit ? '#DC2626' : inputBorder,
+                      borderColor: errors.creditLimit ? colors.error : inputBorder,
                       backgroundColor: inputBg,
                     },
                   ]}
-                  accessibilityLabel="Credit limit"
+                  accessibilityLabel={t('source.form.credit_limit')}
                 />
               )}
             />
@@ -593,7 +596,9 @@ export default function SourceForm({
               )}
 
             {errors.creditLimit && (
-              <Text style={styles.fieldError}>{errors.creditLimit.message}</Text>
+              <Text style={[styles.fieldError, { color: colors.error }]}>
+                {errors.creditLimit.message}
+              </Text>
             )}
           </View>
         )}
@@ -605,7 +610,11 @@ export default function SourceForm({
           </View>
         )}
 
-        {!isOnline && <Text style={styles.offlineHint}>{t('info.offline.save')}</Text>}
+        {!isOnline && (
+          <Text style={[styles.offlineHint, { color: colors.warning }]}>
+            {t('info.offline.save')}
+          </Text>
+        )}
 
         {/* Action Buttons */}
         <View style={styles.actionRow}>
@@ -614,17 +623,17 @@ export default function SourceForm({
             disabled={!isOnline || isSaving}
             style={[
               styles.saveButton,
-              { backgroundColor: Colors.primary },
+              { backgroundColor: colors.primary },
               (!isOnline || isSaving) && styles.disabledButton,
             ]}
             accessibilityRole="button"
-            accessibilityLabel={isEditing ? 'Update source' : 'Save source'}
+            accessibilityLabel={isEditing ? t('source.form.update') : t('source.form.save')}
           >
             {isSaving ? (
-              <ActivityIndicator color="#FFFFFF" size="small" />
+              <ActivityIndicator color={colors.onPrimary} size="small" />
             ) : (
-              <Text style={styles.saveButtonText}>
-                {isEditing ? 'Update Source' : 'Save Source'}
+              <Text style={[styles.saveButtonText, { color: colors.onPrimary }]}>
+                {isEditing ? t('source.form.update') : t('source.form.save')}
               </Text>
             )}
           </Pressable>
@@ -633,9 +642,11 @@ export default function SourceForm({
             onPress={handleCancelPress}
             style={[styles.cancelButton, { borderColor: inputBorder }]}
             accessibilityRole="button"
-            accessibilityLabel="Cancel"
+            accessibilityLabel={t('action.cancel')}
           >
-            <Text style={[styles.cancelButtonText, { color: textColor }]}>Cancel</Text>
+            <Text style={[styles.cancelButtonText, { color: textColor }]}>
+              {t('action.cancel')}
+            </Text>
           </Pressable>
         </View>
       </View>
@@ -666,7 +677,6 @@ const styles = StyleSheet.create({
   card: {
     borderRadius: 16,
     padding: 22,
-    shadowColor: '#000000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.08,
     shadowRadius: 10,
@@ -741,7 +751,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   fieldError: {
-    color: '#DC2626',
     fontSize: 13,
   },
   switchRow: {
@@ -761,7 +770,6 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   offlineHint: {
-    color: '#D97706',
     fontSize: 13,
     textAlign: 'center',
   },
@@ -776,7 +784,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   saveButtonText: {
-    color: '#FFFFFF',
     fontSize: 16,
     fontWeight: '700',
   },

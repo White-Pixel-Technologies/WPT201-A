@@ -16,8 +16,11 @@ export type ThemeColors = {
   onPrimary: string;
   accent: string;
   success: string;
+  successBackground: string;
   warning: string;
+  warningBackground: string;
   error: string;
+  errorBackground: string;
   inputBackground: string;
   overlay: string;
 };
@@ -35,8 +38,11 @@ export const lightColors: ThemeColors = {
   onPrimary: '#FFFFFF',
   accent: '#854F0B',
   success: '#3B6D11',
+  successBackground: '#E7F5EC',
   warning: '#854F0B',
+  warningBackground: '#FEF3C7',
   error: '#A32D2D',
+  errorBackground: '#FDECEC',
   inputBackground: '#FFFFFF',
   overlay: 'rgba(0,0,0,0.45)',
 };
@@ -54,8 +60,11 @@ export const darkColors: ThemeColors = {
   onPrimary: '#1A1A18',
   accent: '#EF9F27',
   success: '#97C459',
+  successBackground: '#1C3526',
   warning: '#EF9F27',
+  warningBackground: '#443719',
   error: '#F09595',
+  errorBackground: '#442222',
   inputBackground: '#2C2C2A',
   overlay: 'rgba(0,0,0,0.6)',
 };
