@@ -27,8 +27,15 @@ describe('keypad (G-MON-03, G-MON-04)', () => {
     expect(sanitizeAmountInput('1000000000', '100000000')).toBe('100000000');
   });
 
-  it('saves "50." as 50.00', () => {
+  it('saves "50." as 50.00 and handles edge cases safely', () => {
     expect(finishAmountInput('50.')).toBe('50.00');
+    expect(finishAmountInput('7.5')).toBe('7.50');
+    expect(finishAmountInput('0.')).toBe('0.00');
+    expect(finishAmountInput('')).toBe('');
+    expect(finishAmountInput('abc')).toBe('');
+    expect(finishAmountInput(null as unknown as string)).toBe('');
+    expect(sanitizeAmountInput('00.')).toBe('0.');
+    expect(sanitizeAmountInput(null as unknown as string, '12')).toBe('12');
   });
 });
 

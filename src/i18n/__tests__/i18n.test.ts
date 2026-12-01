@@ -240,4 +240,31 @@ describe('i18n shared text (en.json & t)', () => {
     expect(findDuplicateJsonKeys(raw)).toEqual([]);
     expect(findDuplicateJsonKeys('{"a":"1","b":"2","a":"3"}')).toEqual(['a']);
   });
+
+  it('resolves every static t() key referenced in app source files', () => {
+    const srcRoot = path.resolve(__dirname, '../..');
+    const missingRefs: string[] = [];
+
+    function scanDir(dir: string) {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const fullPath = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          scanDir(fullPath);
+        } else if (/\.(ts|tsx)$/.test(entry.name) && !entry.name.includes('.test.')) {
+          const content = fs.readFileSync(fullPath, 'utf8');
+          const regex = /\bt\(\s*['"]([^'"]+)['"]/g;
+          let match: RegExpExecArray | null;
+          while ((match = regex.exec(content)) !== null) {
+            const key = match[1];
+            if (!Object.prototype.hasOwnProperty.call(en, key)) {
+              missingRefs.push(`${path.relative(srcRoot, fullPath)} -> ${key}`);
+            }
+          }
+        }
+      }
+    }
+
+    scanDir(srcRoot);
+    expect(missingRefs).toEqual([]);
+  });
 });

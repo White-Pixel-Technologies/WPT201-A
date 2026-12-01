@@ -34,14 +34,12 @@ export function cleanPastedAmount(input: string, currencyCode = 'INR'): string |
   // 3. Remove spaces and commas
   str = str.replace(/[\s,]/g, '');
 
-  // 4. Handle leading dot e.g. ".50" -> "0.50"
+  // 4. Normalize leading zeros ("0050" -> "50", "00.50" -> "0.50")
+  str = str.replace(/^0+(?=\d)/, '');
+
+  // 5. Handle leading dot e.g. ".50" -> "0.50"
   if (str.startsWith('.')) {
     str = '0' + str;
-  }
-
-  // Remove leading zeros ("0050" -> "50", but "0.50" -> "0.50")
-  if (/^0+[0-9]/.test(str)) {
-    str = str.replace(/^0+/, '');
   }
 
   // Validate format (digits with optional 1 or 2 decimal places)
@@ -87,12 +85,14 @@ export function formatAmount(
   currencyCode = 'INR',
   options: { hideZeroPaise?: boolean } = {},
 ): string {
-  const isNegative = amount < 0;
-  const absAmount = Math.abs(amount);
+  const safeAmount = Number.isFinite(amount) ? amount : 0;
+  const absAmount = Math.abs(safeAmount);
   const fixed = absAmount.toFixed(2);
   const [intPart, decPart] = fixed.split('.');
+  const isNegative = safeAmount < 0 && (Number(intPart) > 0 || Number(decPart) > 0);
 
-  const isINR = currencyCode.toUpperCase() === 'INR';
+  const curr = getCurrency(currencyCode);
+  const isINR = curr.code === 'INR';
   const groupedInt = isINR ? formatIndianGrouping(intPart) : formatStandardGrouping(intPart);
 
   let formattedNumber = groupedInt;
@@ -102,7 +102,6 @@ export function formatAmount(
     formattedNumber = `${groupedInt}.${decPart}`;
   }
 
-  const curr = getCurrency(currencyCode);
   const sign = isNegative ? '−' : '';
   const space = curr.useSpace ? ' ' : '';
 
@@ -121,11 +120,10 @@ export function formatAmount(
  * - Other currencies: M from 1,000,000 and B from 1,000,000,000
  */
 export function formatShortAmount(amount: number, currencyCode = 'INR'): string {
-  const isNegative = amount < 0;
-  const abs = Math.abs(amount);
-  const isINR = currencyCode.toUpperCase() === 'INR';
+  const safeAmount = Number.isFinite(amount) ? amount : 0;
+  const abs = Math.abs(safeAmount);
   const curr = getCurrency(currencyCode);
-  const sign = isNegative ? '−' : '';
+  const isINR = curr.code === 'INR';
   const space = curr.useSpace ? ' ' : '';
 
   let valueStr = '';
@@ -162,7 +160,13 @@ export function formatShortAmount(amount: number, currencyCode = 'INR'): string 
     }
   }
 
-  return `${sign}${curr.symbol}${space}${valueStr}${suffix}`;
+  const isNegative = safeAmount < 0 && (valueStr !== '0' || suffix !== '');
+  const sign = isNegative ? '−' : '';
+
+  if (curr.prefix) {
+    return `${sign}${curr.symbol}${space}${valueStr}${suffix}`;
+  }
+  return `${sign}${valueStr}${suffix}${space}${curr.symbol}`;
 }
 
 /** Largest amount a user may type (G-MON-02): 99,99,99,999.99 */
@@ -172,32 +176,38 @@ export const MAX_AMOUNT_TEXT_DIGITS = 9;
  * Keypad rule (G-MON-03, G-MON-04): runs on every key press.
  */
 export function sanitizeAmountInput(next: string, previous = ''): string {
+  const fallback = typeof previous === 'string' ? previous : '';
+  if (typeof next !== 'string') return fallback;
+
   // only digits and one dot
-  if (!/^[0-9]*\.?[0-9]*$/.test(next)) return previous;
+  if (!/^[0-9]*\.?[0-9]*$/.test(next)) return fallback;
 
   // "." on its own becomes "0."
   let text = next.startsWith('.') ? '0' + next : next;
 
-  // remove leading zeros ("0050" -> "50")
-  text = text.replace(/^0+(?=\d)/, '');
+  // remove leading zeros ("0050" -> "50", "00." -> "0.")
+  text = text.replace(/^0+(?=\d)/, '').replace(/^0+\./, '0.');
 
   const [whole, decimals] = text.split('.');
 
   // block a third decimal digit
-  if (decimals !== undefined && decimals.length > 2) return previous;
+  if (decimals !== undefined && decimals.length > 2) return fallback;
 
   // block any digit past 99,99,99,999.99
-  if (whole.length > MAX_AMOUNT_TEXT_DIGITS) return previous;
+  if (whole.length > MAX_AMOUNT_TEXT_DIGITS) return fallback;
 
   return text;
 }
 
 /** When the field is left: "50." -> "50.00", "7.5" -> "7.50" */
 export function finishAmountInput(text: string): string {
-  if (text === '' || text === '0.') {
-    return text === '' ? '' : '0.00';
-  }
+  if (typeof text !== 'string') return '';
 
-  const [whole, decimals = ''] = text.split('.');
+  const trimmed = text.trim();
+  if (trimmed === '') return '';
+  if (!/^\d*\.?\d*$/.test(trimmed)) return '';
+  if (trimmed === '0.' || trimmed === '.') return '0.00';
+
+  const [whole, decimals = ''] = trimmed.split('.');
   return `${whole || '0'}.${(decimals + '00').slice(0, 2)}`;
 }
