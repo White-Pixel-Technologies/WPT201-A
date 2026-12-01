@@ -63,6 +63,15 @@ export default function VerifyEmail() {
         const accessToken = hashParams.get('access_token');
         const refreshToken = hashParams.get('refresh_token');
         if (accessToken && refreshToken) {
+          const hashType = hashParams.get('type');
+          if (hashType !== 'signup' && hashType !== 'email') {
+            if (active) {
+              setStatus('failed');
+              setErrorMessage(t('info.link.expired'));
+            }
+            return;
+          }
+
           try {
             const { error: sessionError } = await supabase.auth.setSession({
               access_token: accessToken,
@@ -132,18 +141,7 @@ export default function VerifyEmail() {
         return;
       }
 
-      // 4. Check if the user already has an active session
-      try {
-        const { data: sessionData } = await supabase.auth.getSession();
-        if (sessionData?.session?.user && active) {
-          setStatus('verified');
-          return;
-        }
-      } catch {
-        // Fall through to failed
-      }
-
-      // 5. No token or active session found
+      // An existing session alone does not prove that this email callback succeeded.
       if (active) {
         setStatus('failed');
         setErrorMessage(t('info.link.expired'));

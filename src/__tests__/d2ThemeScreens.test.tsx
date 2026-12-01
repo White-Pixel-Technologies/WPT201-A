@@ -102,6 +102,53 @@ function findText(renderer: ReactTestRenderer, snippet: string) {
   return node;
 }
 
+function luminance(color: string): number {
+  const channels = color.match(/[0-9a-f]{2}/gi);
+  if (!channels || channels.length !== 3) throw new Error(`Invalid hex color: ${color}`);
+
+  const linear = channels.map((channel) => {
+    const value = parseInt(channel, 16) / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+
+  return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+}
+
+function contrastRatio(foreground: string, background: string): number {
+  const values = [luminance(foreground), luminance(background)].sort((a, b) => b - a);
+  return (values[0] + 0.05) / (values[1] + 0.05);
+}
+
+describe('Theme palette accessibility', () => {
+  it.each([
+    ['Light', lightColors],
+    ['Dark', darkColors],
+  ])('keeps semantic text and status pairs readable in %s mode', (_mode, colors) => {
+    const textPairs = [
+      [colors.text, colors.background],
+      [colors.textSecondary, colors.background],
+      [colors.primary, colors.background],
+      [colors.onPrimary, colors.primary],
+      [colors.error, colors.errorBackground],
+      [colors.warning, colors.warningBackground],
+      [colors.success, colors.successBackground],
+    ];
+
+    for (const [foreground, background] of textPairs) {
+      expect(contrastRatio(foreground, background)).toBeGreaterThanOrEqual(4.5);
+    }
+
+    for (const surface of [
+      colors.background,
+      colors.surface,
+      colors.surfaceSecondary,
+      colors.inputBackground,
+    ]) {
+      expect(contrastRatio(colors.border, surface)).toBeGreaterThanOrEqual(3);
+    }
+  });
+});
+
 describe('Delete Account theme', () => {
   beforeEach(() => {
     mockRouterPush.mockReset();

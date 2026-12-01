@@ -129,7 +129,7 @@ export default function Login() {
         <View
           style={[
             styles.errorBox,
-            { backgroundColor: colors.error + '18', borderColor: colors.error },
+            { backgroundColor: colors.errorBackground, borderColor: colors.error },
           ]}
           accessibilityRole="alert"
           accessibilityLiveRegion="polite"

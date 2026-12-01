@@ -29,7 +29,10 @@ describe('keypad (G-MON-03, G-MON-04)', () => {
 
   it.each([
     ['integer amount', '50', '50.00'],
+    ['plain zero', '0', '0.00'],
     ['one decimal digit', '7.5', '7.50'],
+    ['two decimal digits', '7.55', '7.55'],
+    ['leading dot', '.50', '0.50'],
     ['trailing decimal point', '50.', '50.00'],
     ['zero with trailing decimal point', '0.', '0.00'],
     ['empty input', '', ''],

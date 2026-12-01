@@ -59,7 +59,7 @@ export default function ForgotPassword() {
 
       {message ? (
         <Text
-          style={[styles.error, { backgroundColor: colors.error + '18', color: colors.error }]}
+          style={[styles.error, { backgroundColor: colors.errorBackground, color: colors.error }]}
           accessibilityRole="alert"
           accessibilityLiveRegion="polite"
         >
@@ -69,7 +69,11 @@ export default function ForgotPassword() {
 
       {submitted ? (
         <>
-          <Text style={[styles.message, { color: colors.textSecondary }]}>
+          <Text
+            style={[styles.message, { color: colors.textSecondary }]}
+            accessibilityRole="alert"
+            accessibilityLiveRegion="polite"
+          >
             {t('info.reset.sent')}
           </Text>
           <Link href="/(auth)/login" style={[styles.link, { color: colors.primary }]}>
@@ -114,6 +118,7 @@ export default function ForgotPassword() {
             onPress={handleReset}
             disabled={!isOnline || loading}
             accessibilityRole="button"
+            accessibilityState={{ disabled: !isOnline || loading, busy: loading }}
           >
             <Text style={[styles.buttonText, { color: colors.onPrimary }]}>
               {loading ? t('forgot.sending') : t('forgot.submit')}

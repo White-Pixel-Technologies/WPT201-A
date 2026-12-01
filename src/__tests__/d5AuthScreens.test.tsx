@@ -13,6 +13,7 @@ import ResetPassword from '../app/(public)/reset-password';
 import TermsOfUse from '../app/(public)/terms';
 import VerifyEmail from '../app/(public)/verify';
 import OfflineBanner from '../components/ui/OfflineBanner';
+import { VERIFY_REDIRECT_URL } from '../constants/urls';
 import { t } from '../i18n';
 import { darkColors, lightColors } from '../theme/colors';
 
@@ -25,6 +26,7 @@ const mockVerifyOtp = jest.fn();
 const mockGetSession = jest.fn();
 const mockSetSession = jest.fn();
 const mockExchangeCodeForSession = jest.fn();
+const mockResend = jest.fn();
 const mockSessionValue = {
   signUp: mockSignUp,
   login: mockLogin,
@@ -34,6 +36,8 @@ const mockSessionValue = {
   isLoggedIn: false,
   onboardingStep: 0,
 };
+let mockSegments: string[] = ['(auth)'];
+let mockPathname = '/signup';
 let mockThemeColors = darkColors;
 let mockIsOnline = true;
 let mockNetworkStatus: 'checking' | 'online' | 'offline' | 'unknown' | null = null;
@@ -57,8 +61,8 @@ jest.mock('expo-router', () => {
       push: jest.fn(),
       back: jest.fn(),
     }),
-    useSegments: () => ['(auth)'],
-    usePathname: () => '/signup',
+    useSegments: () => mockSegments,
+    usePathname: () => mockPathname,
     useGlobalSearchParams: () => ({}),
     useLocalSearchParams: () => mockSearchParams,
   };
@@ -77,7 +81,7 @@ jest.mock('../lib/supabase', () => ({
       getSession: (...args: unknown[]) => mockGetSession(...args),
       setSession: (...args: unknown[]) => mockSetSession(...args),
       exchangeCodeForSession: (...args: unknown[]) => mockExchangeCodeForSession(...args),
-      resend: jest.fn(),
+      resend: (...args: unknown[]) => mockResend(...args),
     },
   },
 }));
@@ -224,11 +228,17 @@ beforeEach(() => {
   mockGetSession.mockReset().mockResolvedValue({ data: { session: null }, error: null });
   mockSetSession.mockReset().mockResolvedValue({ error: null });
   mockExchangeCodeForSession.mockReset().mockResolvedValue({ error: null });
+  mockResend.mockReset().mockResolvedValue({ error: null });
   mockIsOnline = true;
   mockNetworkStatus = null;
   mockThemeColors = darkColors;
   mockSearchParams = {};
   mockStackRoute = null;
+  mockSessionValue.ready = false;
+  mockSessionValue.isLoggedIn = false;
+  mockSessionValue.onboardingStep = 0;
+  mockSegments = ['(auth)'];
+  mockPathname = '/signup';
 });
 
 describe('Welcome screen', () => {
@@ -287,6 +297,7 @@ describe('Signup screen', () => {
     ]);
     expect(inputs.map((input) => input.props.returnKeyType)).toEqual(['next', 'next', 'go']);
     expect(inputs.every((input) => typeof input.props.onSubmitEditing === 'function')).toBe(true);
+    expect(StyleSheet.flatten(inputs[2].props.style)).toMatchObject({ minWidth: 0 });
 
     for (const key of [
       'reset.req.length',
@@ -329,7 +340,7 @@ describe('Signup screen', () => {
     expect(mockSignUp).not.toHaveBeenCalled();
   });
 
-  it('uses the session signup API and routes keyboard submission to Check Email', async () => {
+  it('routes a signup without a session to Check Email', async () => {
     const renderer = render(<Signup />);
     await fillValidSignup(renderer);
 
@@ -338,6 +349,27 @@ describe('Signup screen', () => {
     });
 
     expect(mockSignUp).toHaveBeenCalledWith('alex@example.com', 'Abc def1', 'Alex Example');
+    expect(mockRouterReplace).toHaveBeenCalledWith({
+      pathname: '/(auth)/check-email',
+      params: { email: 'alex@example.com' },
+    });
+    expect(mockSessionValue.isLoggedIn).toBe(false);
+  });
+
+  it('routes to Check Email when successful signup establishes a session', async () => {
+    mockSignUp.mockImplementation(async () => {
+      mockSessionValue.isLoggedIn = true;
+      return null;
+    });
+
+    const renderer = render(<Signup />);
+    await fillValidSignup(renderer);
+
+    await act(async () => {
+      await findButton(renderer, t('signup.submit')).props.onPress();
+    });
+
+    expect(mockSessionValue.isLoggedIn).toBe(true);
     expect(mockRouterReplace).toHaveBeenCalledWith({
       pathname: '/(auth)/check-email',
       params: { email: 'alex@example.com' },
@@ -390,6 +422,13 @@ describe('Signup screen', () => {
 
     expect(visibleText(renderer)).toContain(t('err.generic'));
     expect(visibleText(renderer)).not.toContain('User already registered');
+    const errorMessage = renderer.root
+      .findAllByType(Text)
+      .find((node) => textContent(node.props.children).includes(t('err.generic')));
+    expect(StyleSheet.flatten(errorMessage?.props.style)).toMatchObject({
+      backgroundColor: mockThemeColors.errorBackground,
+      color: mockThemeColors.error,
+    });
     expect(mockRouterReplace).not.toHaveBeenCalled();
   });
 
@@ -423,6 +462,249 @@ describe('Signup screen', () => {
       await findButton(renderer, t('signup.submit')).props.onPress();
     });
     expect(mockSignUp).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Login error theme', () => {
+  it.each([
+    ['Light', lightColors],
+    ['Dark', darkColors],
+  ])('uses the semantic error surface for expired sessions in %s mode', (_mode, colors) => {
+    mockThemeColors = colors;
+    mockSearchParams = { sessionExpired: '1' };
+
+    const renderer = render(<Login />);
+    const alert = renderer.root.findByProps({ accessibilityRole: 'alert' });
+
+    expect(StyleSheet.flatten(alert.props.style)).toMatchObject({
+      backgroundColor: colors.errorBackground,
+      borderColor: colors.error,
+    });
+  });
+});
+
+describe('Root authentication guard', () => {
+  it.each([
+    ['onboarding incomplete', 0],
+    ['onboarding complete', 3],
+  ])('keeps a signed-in user on Check Email when %s', (_state, onboardingStep) => {
+    mockSessionValue.ready = true;
+    mockSessionValue.isLoggedIn = true;
+    mockSessionValue.onboardingStep = onboardingStep;
+    mockSegments = ['(auth)', 'check-email'];
+    mockPathname = '/check-email';
+
+    const renderer = render(<RootLayout />);
+
+    expect(mockRouterReplace).not.toHaveBeenCalled();
+
+    act(() => renderer.unmount());
+  });
+
+  it('continues redirecting signed-in users away from other auth routes', () => {
+    mockSessionValue.ready = true;
+    mockSessionValue.isLoggedIn = true;
+    mockSessionValue.onboardingStep = 0;
+    mockSegments = ['(auth)', 'login'];
+    mockPathname = '/login';
+
+    const renderer = render(<RootLayout />);
+
+    expect(mockRouterReplace).toHaveBeenCalledWith('/onboarding/name');
+
+    act(() => renderer.unmount());
+  });
+});
+
+describe('Check Email resend behavior', () => {
+  function startCheckEmail() {
+    mockSearchParams = { email: 'alex@example.com' };
+    jest.useFakeTimers();
+    return render(<CheckEmail />);
+  }
+
+  function finishCountdown() {
+    for (let second = 0; second < 60; second += 1) {
+      act(() => {
+        jest.advanceTimersByTime(1000);
+      });
+    }
+  }
+
+  it('counts down, disables resend, and enables it after the countdown finishes', () => {
+    const renderer = startCheckEmail();
+
+    try {
+      expect(visibleText(renderer)).toContain(t('checkemail.resend.countdown', { seconds: 60 }));
+      expect(
+        findPressableByText(renderer, t('checkemail.resend.countdown', { seconds: 60 })).props
+          .disabled,
+      ).toBe(true);
+
+      act(() => {
+        jest.advanceTimersByTime(1000);
+      });
+
+      expect(visibleText(renderer)).toContain(t('checkemail.resend.countdown', { seconds: 59 }));
+
+      finishCountdown();
+
+      expect(findPressableByText(renderer, t('action.resend_email')).props.disabled).toBe(false);
+      expect(mockResend).not.toHaveBeenCalled();
+    } finally {
+      act(() => renderer.unmount());
+      jest.clearAllTimers();
+      jest.useRealTimers();
+    }
+  });
+
+  it.each([
+    ['offline', false, 'offline'],
+    ['unknown connectivity', false, 'unknown'],
+  ] as const)('disables resend while %s', (_case, isOnline, networkStatus) => {
+    const renderer = startCheckEmail();
+
+    try {
+      mockIsOnline = isOnline;
+      mockNetworkStatus = networkStatus;
+      finishCountdown();
+      act(() => renderer.update(<CheckEmail />));
+
+      expect(findPressableByText(renderer, t('action.resend_email')).props.disabled).toBe(true);
+      expect(mockResend).not.toHaveBeenCalled();
+    } finally {
+      act(() => renderer.unmount());
+      jest.clearAllTimers();
+      jest.useRealTimers();
+    }
+  });
+
+  it('shows loading and prevents duplicate resend submissions', async () => {
+    const renderer = startCheckEmail();
+    let resolveResend!: (value: { error: null }) => void;
+    mockResend.mockImplementation(
+      () =>
+        new Promise<{ error: null }>((resolve) => {
+          resolveResend = resolve;
+        }),
+    );
+
+    try {
+      finishCountdown();
+
+      await act(async () => {
+        findPressableByText(renderer, t('action.resend_email')).props.onPress();
+        await Promise.resolve();
+      });
+
+      expect(visibleText(renderer)).toContain(t('forgot.sending'));
+      expect(findPressableByText(renderer, t('forgot.sending')).props.disabled).toBe(true);
+      expect(mockResend).toHaveBeenCalledTimes(1);
+
+      await act(async () => {
+        await findPressableByText(renderer, t('forgot.sending')).props.onPress();
+      });
+      expect(mockResend).toHaveBeenCalledTimes(1);
+
+      await act(async () => {
+        resolveResend({ error: null });
+        await Promise.resolve();
+      });
+    } finally {
+      act(() => renderer.unmount());
+      jest.clearAllTimers();
+      jest.useRealTimers();
+    }
+  });
+
+  it('shows successful resend feedback and restarts the countdown', async () => {
+    const renderer = startCheckEmail();
+
+    try {
+      finishCountdown();
+
+      await act(async () => {
+        await findPressableByText(renderer, t('action.resend_email')).props.onPress();
+      });
+
+      expect(mockResend).toHaveBeenCalledWith({
+        type: 'signup',
+        email: 'alex@example.com',
+        options: { emailRedirectTo: VERIFY_REDIRECT_URL },
+      });
+      expect(visibleText(renderer)).toContain(t('info.resend.sent'));
+      expect(visibleText(renderer)).toContain(t('checkemail.resend.countdown', { seconds: 60 }));
+    } finally {
+      act(() => renderer.unmount());
+      jest.clearAllTimers();
+      jest.useRealTimers();
+    }
+  });
+
+  it('shows generic feedback for returned resend errors', async () => {
+    const renderer = startCheckEmail();
+    mockResend.mockResolvedValue({ error: { message: 'Private auth detail' } });
+
+    try {
+      finishCountdown();
+
+      await act(async () => {
+        await findPressableByText(renderer, t('action.resend_email')).props.onPress();
+      });
+
+      expect(visibleText(renderer)).toContain(t('err.generic'));
+      expect(visibleText(renderer)).not.toContain('Private auth detail');
+    } finally {
+      act(() => renderer.unmount());
+      jest.clearAllTimers();
+      jest.useRealTimers();
+    }
+  });
+
+  it('shows generic feedback for thrown resend errors', async () => {
+    const renderer = startCheckEmail();
+    mockResend.mockRejectedValue(new Error('Private thrown detail'));
+
+    try {
+      finishCountdown();
+
+      await act(async () => {
+        await findPressableByText(renderer, t('action.resend_email')).props.onPress();
+      });
+
+      expect(visibleText(renderer)).toContain(t('err.generic'));
+      expect(visibleText(renderer)).not.toContain('Private thrown detail');
+    } finally {
+      act(() => renderer.unmount());
+      jest.clearAllTimers();
+      jest.useRealTimers();
+    }
+  });
+
+  it('provides different-email and login back/navigation links', () => {
+    const renderer = startCheckEmail();
+
+    try {
+      const links = renderer.root.findAllByType(Link).map((link) => link.props.href);
+      expect(links).toContain('/(auth)/signup');
+      expect(links).toContain('/(auth)/login');
+    } finally {
+      act(() => renderer.unmount());
+      jest.clearAllTimers();
+      jest.useRealTimers();
+    }
+  });
+
+  it('displays the registered email address', () => {
+    const renderer = startCheckEmail();
+
+    try {
+      expect(visibleText(renderer)).toContain('alex@example.com');
+    } finally {
+      act(() => renderer.unmount());
+      jest.clearAllTimers();
+      jest.useRealTimers();
+    }
   });
 });
 
@@ -575,6 +857,13 @@ describe('Forgot Password', () => {
 
     expect(mockResetPassword).not.toHaveBeenCalled();
     expect(visibleText(renderer)).toContain(t('err.email.invalid'));
+    const errorMessage = renderer.root
+      .findAllByType(Text)
+      .find((node) => textContent(node.props.children).includes(t('err.email.invalid')));
+    expect(StyleSheet.flatten(errorMessage?.props.style)).toMatchObject({
+      backgroundColor: mockThemeColors.errorBackground,
+      color: mockThemeColors.error,
+    });
   });
 
   it('rejects an email longer than 254 characters', async () => {
@@ -608,6 +897,13 @@ describe('Forgot Password', () => {
     expect(mockResetPassword).toHaveBeenCalledTimes(1);
     expect(mockResetPassword).toHaveBeenCalledWith('test@example.com');
     expect(visibleText(renderer)).toContain(t('info.reset.sent'));
+    const confirmation = renderer.root
+      .findAllByType(Text)
+      .find((node) => textContent(node.props.children).includes(t('info.reset.sent')));
+    expect(confirmation?.props).toMatchObject({
+      accessibilityRole: 'alert',
+      accessibilityLiveRegion: 'polite',
+    });
   });
 
   it('keeps the confirmation generic when the auth layer returns an error', async () => {
@@ -627,9 +923,12 @@ describe('Forgot Password', () => {
     expect(visibleText(renderer)).not.toContain('Unable to send reset email');
   });
 
-  it('does not submit while offline', async () => {
+  it.each([
+    ['offline', 'offline'],
+    ['connectivity is unknown', 'unknown'],
+  ] as const)('does not submit while %s', async (_condition, networkStatus) => {
     mockIsOnline = false;
-
+    mockNetworkStatus = networkStatus;
     const renderer = render(<ForgotPassword />);
 
     await act(async () => {
@@ -638,6 +937,22 @@ describe('Forgot Password', () => {
 
     expect(findPressableByText(renderer, t('forgot.submit')).props.disabled).toBe(true);
     expect(mockResetPassword).not.toHaveBeenCalled();
+  });
+
+  it('keeps the confirmation generic when the auth layer throws', async () => {
+    mockResetPassword.mockRejectedValue(new Error('Private reset detail'));
+    const renderer = render(<ForgotPassword />);
+
+    await act(async () => {
+      findInput(renderer, t('forgot.email.placeholder')).props.onChangeText('test@example.com');
+    });
+
+    await act(async () => {
+      await findPressableByText(renderer, t('forgot.submit')).props.onPress();
+    });
+
+    expect(visibleText(renderer)).toContain(t('info.reset.sent'));
+    expect(visibleText(renderer)).not.toContain('Private reset detail');
   });
 
   it('shows loading and prevents duplicate reset requests', async () => {
@@ -662,7 +977,9 @@ describe('Forgot Password', () => {
     });
 
     expect(visibleText(renderer)).toContain(t('forgot.sending'));
-    expect(findPressableByText(renderer, t('forgot.sending')).props.disabled).toBe(true);
+    const sendingButton = findPressableByText(renderer, t('forgot.sending'));
+    expect(sendingButton.props.disabled).toBe(true);
+    expect(sendingButton.props.accessibilityState).toEqual({ disabled: true, busy: true });
 
     await act(async () => {
       await findPressableByText(renderer, t('forgot.sending')).props.onPress();
@@ -677,6 +994,25 @@ describe('Forgot Password', () => {
 });
 
 describe('Reset Password flow', () => {
+  it('labels the recovery-link checking indicator for assistive technology', async () => {
+    mockSearchParams = {
+      token_hash: 'local-only-test-token',
+      type: 'recovery',
+    };
+    mockVerifyOtp.mockImplementation(() => new Promise(() => {}));
+
+    let renderer!: ReactTestRenderer;
+    await act(async () => {
+      renderer = create(<ResetPassword />);
+      await Promise.resolve();
+    });
+
+    expect(renderer.root.findByProps({ accessibilityLabel: t('reset.checking') })).toBeDefined();
+    await act(async () => {
+      renderer.unmount();
+    });
+  });
+
   it('does not accept an ordinary existing session as recovery proof', async () => {
     mockGetSession.mockResolvedValue({
       data: { session: { user: { id: 'existing-session-user' } } },
@@ -732,6 +1068,27 @@ describe('Reset Password flow', () => {
         '',
         '/reset-password?keep=yes',
       );
+    } finally {
+      browser.restore();
+    }
+  });
+
+  it('rejects a failed recovery hash session without exposing provider details', async () => {
+    mockSetSession.mockResolvedValue({ error: { message: 'Private session detail' } });
+    const browser = mockBrowserHref(
+      'https://example.test/reset-password#access_token=local-only-access-token&refresh_token=local-only-refresh-token&type=recovery',
+    );
+
+    try {
+      let renderer!: ReactTestRenderer;
+      await act(async () => {
+        renderer = create(<ResetPassword />);
+        await Promise.resolve();
+      });
+
+      expect(visibleText(renderer)).toContain(t('info.link.expired'));
+      expect(visibleText(renderer)).not.toContain('Private session detail');
+      expect(renderer.root.findAllByType(TextInput)).toHaveLength(0);
     } finally {
       browser.restore();
     }
@@ -882,8 +1239,12 @@ describe('Reset Password flow', () => {
     expect(mockUpdatePassword).not.toHaveBeenCalled();
   });
 
-  it('keeps password update disabled while offline', async () => {
+  it.each([
+    ['offline', 'offline'],
+    ['connectivity is unknown', 'unknown'],
+  ] as const)('keeps password update disabled while %s', async (_condition, networkStatus) => {
     mockIsOnline = false;
+    mockNetworkStatus = networkStatus;
     mockSearchParams = {
       token_hash: 'local-only-test-token',
       type: 'recovery',
@@ -897,6 +1258,50 @@ describe('Reset Password flow', () => {
 
     expect(findPressableByText(renderer, t('reset.update')).props.disabled).toBe(true);
     expect(mockUpdatePassword).not.toHaveBeenCalled();
+  });
+
+  it('shows loading and prevents duplicate password updates', async () => {
+    let resolveUpdate!: (error: string | null) => void;
+    mockUpdatePassword.mockImplementation(
+      () =>
+        new Promise<string | null>((resolve) => {
+          resolveUpdate = resolve;
+        }),
+    );
+    mockSearchParams = {
+      token_hash: 'local-only-test-token',
+      type: 'recovery',
+    };
+
+    let renderer!: ReactTestRenderer;
+    await act(async () => {
+      renderer = create(<ResetPassword />);
+      await Promise.resolve();
+    });
+
+    await act(async () => {
+      findInput(renderer, t('reset.new_password')).props.onChangeText('Abcdefg1');
+      findInput(renderer, t('reset.confirm_password')).props.onChangeText('Abcdefg1');
+    });
+
+    let request!: Promise<void>;
+    await act(async () => {
+      request = findPressableByText(renderer, t('reset.update')).props.onPress();
+      await Promise.resolve();
+    });
+
+    const updatingButton = findPressableByText(renderer, t('reset.updating'));
+    expect(updatingButton.props.accessibilityState).toEqual({ disabled: true, busy: true });
+
+    await act(async () => {
+      await updatingButton.props.onPress();
+    });
+    expect(mockUpdatePassword).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      resolveUpdate(null);
+      await request;
+    });
   });
 
   it('updates the password and navigates home after valid recovery', async () => {
@@ -927,6 +1332,40 @@ describe('Reset Password flow', () => {
     expect(mockUpdatePassword).toHaveBeenCalledWith('Abcdefg1');
     expect(mockRouterReplace).toHaveBeenCalledWith('/');
   });
+
+  it.each(['returned', 'thrown'])(
+    'shows safe feedback when password update fails with a %s error',
+    async (failureKind) => {
+      if (failureKind === 'returned') {
+        mockUpdatePassword.mockResolvedValue('Private password update detail');
+      } else {
+        mockUpdatePassword.mockRejectedValue(new Error('Private password update detail'));
+      }
+      mockSearchParams = {
+        token_hash: 'local-only-test-token',
+        type: 'recovery',
+      };
+
+      let renderer!: ReactTestRenderer;
+      await act(async () => {
+        renderer = create(<ResetPassword />);
+        await Promise.resolve();
+      });
+
+      await act(async () => {
+        findInput(renderer, t('reset.new_password')).props.onChangeText('Abcdefg1');
+        findInput(renderer, t('reset.confirm_password')).props.onChangeText('Abcdefg1');
+      });
+
+      await act(async () => {
+        await findPressableByText(renderer, t('reset.update')).props.onPress();
+      });
+
+      expect(visibleText(renderer)).toContain(t('err.generic'));
+      expect(visibleText(renderer)).not.toContain('Private password update detail');
+      expect(mockRouterReplace).not.toHaveBeenCalled();
+    },
+  );
 });
 describe('Reset Password verification errors', () => {
   it('handles an unexpected recovery verification failure', async () => {
@@ -945,6 +1384,13 @@ describe('Reset Password verification errors', () => {
 
     expect(visibleText(renderer)).toContain(t('info.link.expired'));
     expect(findButton(renderer, t('reset.request_new'))).toBeTruthy();
+    const errorMessage = renderer.root
+      .findAllByType(Text)
+      .find((node) => textContent(node.props.children).includes(t('info.link.expired')));
+    expect(StyleSheet.flatten(errorMessage?.props.style)).toMatchObject({
+      backgroundColor: mockThemeColors.errorBackground,
+      color: mockThemeColors.error,
+    });
     expect(mockUpdatePassword).not.toHaveBeenCalled();
   });
 });
@@ -977,6 +1423,132 @@ describe('Reset Password checklist', () => {
 });
 
 describe('Verify Email callback', () => {
+  it('rejects recovery tokens on the email-verification route', async () => {
+    const browser = mockBrowserHref(
+      'https://example.test/verify#access_token=local-only-access-token&refresh_token=local-only-refresh-token&type=recovery',
+    );
+
+    try {
+      let renderer!: ReactTestRenderer;
+      await act(async () => {
+        renderer = create(<VerifyEmail />);
+        await Promise.resolve();
+      });
+
+      expect(visibleText(renderer)).toContain(t('verify.failed'));
+      expect(visibleText(renderer)).toContain(t('info.link.expired'));
+      expect(mockSetSession).not.toHaveBeenCalled();
+    } finally {
+      browser.restore();
+    }
+  });
+
+  it('does not treat an ordinary session as proof of email verification', async () => {
+    mockGetSession.mockResolvedValue({
+      data: { session: { user: { id: 'existing-session-user' } } },
+      error: null,
+    });
+    let renderer!: ReactTestRenderer;
+    await act(async () => {
+      renderer = create(<VerifyEmail />);
+      await Promise.resolve();
+    });
+
+    expect(visibleText(renderer)).toContain(t('verify.failed'));
+    expect(visibleText(renderer)).toContain(t('info.link.expired'));
+    expect(mockGetSession).not.toHaveBeenCalled();
+  });
+
+  it.each(['signup', 'email'])(
+    'accepts an implicit callback only when its type is %s',
+    async (type) => {
+      const browser = mockBrowserHref(
+        `https://example.test/verify#access_token=local-only-access-token&refresh_token=local-only-refresh-token&type=${type}`,
+      );
+      let renderer: ReactTestRenderer | undefined;
+
+      try {
+        await act(async () => {
+          renderer = create(<VerifyEmail />);
+          await Promise.resolve();
+        });
+
+        if (!renderer) throw new Error('Verify Email route did not render');
+        const rendered = renderer;
+        expect(visibleText(rendered)).toContain(t('info.verified'));
+        expect(mockSetSession).toHaveBeenCalledWith({
+          access_token: 'local-only-access-token',
+          refresh_token: 'local-only-refresh-token',
+        });
+        expect(browser.replaceState).toHaveBeenCalledWith(browser.historyState, '', '/verify');
+      } finally {
+        if (renderer) {
+          const rendered = renderer;
+          act(() => rendered.unmount());
+        }
+        browser.restore();
+      }
+    },
+  );
+
+  it('shows generic feedback when a valid-type callback cannot establish a session', async () => {
+    mockSetSession.mockResolvedValue({ error: { message: 'Private verification detail' } });
+    const browser = mockBrowserHref(
+      'https://example.test/verify#access_token=local-only-access-token&refresh_token=local-only-refresh-token&type=signup',
+    );
+    let renderer: ReactTestRenderer | undefined;
+
+    try {
+      await act(async () => {
+        renderer = create(<VerifyEmail />);
+        await Promise.resolve();
+      });
+
+      if (!renderer) throw new Error('Verify Email route did not render');
+      const rendered = renderer;
+      expect(visibleText(rendered)).toContain(t('info.link.expired'));
+      expect(visibleText(rendered)).not.toContain('Private verification detail');
+      expect(mockSetSession).toHaveBeenCalledTimes(1);
+    } finally {
+      if (renderer) {
+        const rendered = renderer;
+        act(() => rendered.unmount());
+      }
+      browser.restore();
+    }
+  });
+
+  it('verifies a signup callback and navigates to Login', async () => {
+    mockSearchParams = {
+      token_hash: 'local-only-test-token',
+      type: 'signup',
+    };
+    jest.useFakeTimers();
+
+    let renderer!: ReactTestRenderer;
+    try {
+      await act(async () => {
+        renderer = create(<VerifyEmail />);
+        await Promise.resolve();
+      });
+
+      expect(visibleText(renderer)).toContain(t('info.verified'));
+      expect(mockVerifyOtp).toHaveBeenCalledWith({
+        token_hash: 'local-only-test-token',
+        type: 'signup',
+      });
+
+      act(() => {
+        jest.advanceTimersByTime(1500);
+      });
+      expect(mockRouterReplace).toHaveBeenCalledWith('/(auth)/login');
+    } finally {
+      act(() => renderer.unmount());
+      jest.clearAllTimers();
+      jest.useRealTimers();
+    }
+  });
+
   it('clears callback credentials and shows a generic error for malformed descriptions', async () => {
     mockSearchParams = {
       error: 'access_denied',

@@ -107,6 +107,7 @@
   "verify.go_to_login": "Go to log in",
   "verify.unexpected_error": "Something went wrong while verifying your email. Please request a new verification email and try again.",
   "reset.title": "Set new password",
+  "reset.checking": "Checking your recovery link…",
   "reset.new_password": "New password",
   "reset.confirm_password": "Confirm new password",
   "reset.requirements": "Password requirements",

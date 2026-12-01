@@ -28,6 +28,7 @@ function AppContent() {
 
     const currentGroup = segments[0] as string | undefined;
     const isRoot = !currentGroup;
+    const isCheckEmailRoute = currentGroup === '(auth)' && segments[1] === 'check-email';
     // D4: '+not-found' must also be public so logged-out users see the 404
     // screen instead of being redirected to Welcome.
     const isPublic =
@@ -47,6 +48,8 @@ function AppContent() {
     }
 
     // User is logged in
+    if (isCheckEmailRoute) return;
+
     if (onboardingStep < ONBOARDING_DONE) {
       if (currentGroup !== 'onboarding' && currentGroup !== '(public)') {
         router.replace(nextOnboardingHref(onboardingStep));

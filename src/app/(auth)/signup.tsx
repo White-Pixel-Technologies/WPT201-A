@@ -68,7 +68,7 @@ export default function Signup() {
 
       {message ? (
         <Text
-          style={[styles.error, { backgroundColor: colors.error + '18', color: colors.error }]}
+          style={[styles.error, { backgroundColor: colors.errorBackground, color: colors.error }]}
           accessibilityRole="alert"
           accessibilityLiveRegion="polite"
         >
@@ -248,6 +248,7 @@ const styles = StyleSheet.create({
   },
   passwordInput: {
     flex: 1,
+    minWidth: 0,
     paddingVertical: 15,
     fontSize: 16,
   },

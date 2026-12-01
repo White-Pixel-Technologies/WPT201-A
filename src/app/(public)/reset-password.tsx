@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import type { EmailOtpType } from '@supabase/supabase-js';
@@ -30,6 +30,7 @@ export default function ResetPassword() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
+  const submitting = useRef(false);
 
   const passwordChecks = getPasswordChecks(password);
 
@@ -145,6 +146,8 @@ export default function ResetPassword() {
   }, [params.token_hash, params.token, params.type, params.error]);
 
   async function handleUpdatePassword() {
+    if (submitting.current) return;
+
     setMessage('');
 
     if (!isOnline) {
@@ -166,6 +169,7 @@ export default function ResetPassword() {
       return;
     }
 
+    submitting.current = true;
     setLoading(true);
 
     try {
@@ -182,6 +186,7 @@ export default function ResetPassword() {
     } catch {
       setMessage(t('err.generic'));
     } finally {
+      submitting.current = false;
       setLoading(false);
     }
   }
@@ -192,7 +197,7 @@ export default function ResetPassword() {
 
       {message ? (
         <Text
-          style={[styles.message, { backgroundColor: colors.error + '18', color: colors.error }]}
+          style={[styles.message, { backgroundColor: colors.errorBackground, color: colors.error }]}
           accessibilityRole="alert"
           accessibilityLiveRegion="polite"
         >
@@ -200,7 +205,13 @@ export default function ResetPassword() {
         </Text>
       ) : null}
 
-      {status === 'checking' && <ActivityIndicator size="large" color={colors.primary} />}
+      {status === 'checking' && (
+        <ActivityIndicator
+          size="large"
+          color={colors.primary}
+          accessibilityLabel={t('reset.checking')}
+        />
+      )}
 
       {status === 'ready' && (
         <>
@@ -291,6 +302,7 @@ export default function ResetPassword() {
             onPress={handleUpdatePassword}
             disabled={!isOnline || loading}
             accessibilityRole="button"
+            accessibilityState={{ disabled: !isOnline || loading, busy: loading }}
           >
             <Text style={[styles.buttonText, { color: colors.onPrimary }]}>
               {loading ? t('reset.updating') : t('reset.update')}
