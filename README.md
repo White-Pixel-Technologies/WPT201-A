@@ -197,6 +197,10 @@ WPT 201 - A web application is hosted using Cloudflare Pages.
 4. The generated files from the dist folder are deployed to the website.
 5. Whenever changes are merged into the main branch, a new deployment is triggered.
 
+### Fonts on Cloudflare Pages
+
+Cloudflare Pages does not upload any folder named `node_modules`. So every font the app uses (Inter and the two icon fonts, Feather and MaterialCommunityIcons) is copied into `assets/fonts` and loaded in `src/app/_layout.tsx`. If you add a new icon set, copy its `.ttf` file into `assets/fonts` and add it to `useFonts` too, or its icons will be blank on the live site.
+
 ### Application Routes
 
 - `/verify` – Used for email verification.
@@ -206,7 +210,7 @@ WPT 201 - A web application is hosted using Cloudflare Pages.
 
 - The Cloudflare URL is used as the fixed web address during development.
 - The `/verify` route has been checked.
-- The `/reset-password` route needs to be tested.
+- The `/reset-password` route has been tested successfully.
 - Final production hosting will be decided by WPT.
 - Custom SMTP configuration will be handled by WPT before the beta release.
 - No paid hosting or custom SMTP configuration is required at this stage.

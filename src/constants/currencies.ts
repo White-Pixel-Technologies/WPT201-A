@@ -132,8 +132,10 @@ export const SUPPORTED_CURRENCIES: Currency[] = [
 export const CURRENCY_MAP = new Map<string, Currency>(SUPPORTED_CURRENCIES.map((c) => [c.code, c]));
 
 export function getCurrency(code: string | null | undefined): Currency {
-  if (!code) return SUPPORTED_CURRENCIES[0];
-  return CURRENCY_MAP.get(code.toUpperCase()) ?? SUPPORTED_CURRENCIES[0];
+  if (typeof code !== 'string') return SUPPORTED_CURRENCIES[0];
+  const normalized = code.trim().toUpperCase();
+  if (!normalized) return SUPPORTED_CURRENCIES[0];
+  return CURRENCY_MAP.get(normalized) ?? SUPPORTED_CURRENCIES[0];
 }
 
 /** Pre-select currency based on user's region/locale (ONB-03). Defaults to INR. */
@@ -146,7 +148,8 @@ export function detectDefaultCurrency(): string {
       locale = Intl.DateTimeFormat().resolvedOptions().locale || '';
     }
 
-    const parts = locale.split(/[-_]/);
+    const cleanLocale = locale.trim().split('.')[0];
+    const parts = cleanLocale.split(/[-_]/).filter(Boolean);
     const country = parts.length > 1 ? parts[parts.length - 1].toUpperCase() : '';
 
     const countryToCurrency: Record<string, string> = {

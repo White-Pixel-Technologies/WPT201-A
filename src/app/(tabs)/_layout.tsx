@@ -1,17 +1,10 @@
 import { Feather } from '@expo/vector-icons';
 import { Tabs, usePathname, useRouter } from 'expo-router';
 import type { ComponentProps } from 'react';
-import {
-  Pressable,
-  StyleSheet,
-  Text,
-  useColorScheme,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Colors } from '../../constants/colors';
 import { NavigationText } from '../../constants/navigation';
+import { useTheme } from '../../theme/theme-context';
 
 type IconName = ComponentProps<typeof Feather>['name'];
 
@@ -55,14 +48,13 @@ export default function TabsLayout() {
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
   const router = useRouter();
-  const dark = useColorScheme() === 'dark';
+  const { colors } = useTheme();
   const desktop = width >= 1024;
 
-  const theme = dark ? Colors.dark : Colors.light;
-  const background = theme.background;
-  const foreground = theme.text;
-  const mutedColor = theme.muted;
-  const border = theme.border;
+  const background = colors.background;
+  const foreground = colors.text;
+  const mutedColor = colors.textMuted;
+  const border = colors.border;
 
   const renderMobileTabBar = (props: CustomTabBarProps) => {
     const { state, navigation } = props;
@@ -91,8 +83,8 @@ export default function TabsLayout() {
           onPress={() => navigation.navigate(routes[0].name)}
           style={styles.navLink}
         >
-          <Feather name="home" size={20} color={isHomeFocused ? Colors.primary : mutedColor} />
-          <Text style={[styles.navLabel, { color: isHomeFocused ? Colors.primary : mutedColor }]}>
+          <Feather name="home" size={20} color={isHomeFocused ? colors.primary : mutedColor} />
+          <Text style={[styles.navLabel, { color: isHomeFocused ? colors.primary : mutedColor }]}>
             {NavigationText.home}
           </Text>
         </Pressable>
@@ -107,12 +99,12 @@ export default function TabsLayout() {
           <Feather
             name="list"
             size={20}
-            color={isTransactionsFocused ? Colors.primary : mutedColor}
+            color={isTransactionsFocused ? colors.primary : mutedColor}
           />
           <Text
             style={[
               styles.navLabel,
-              { color: isTransactionsFocused ? Colors.primary : mutedColor },
+              { color: isTransactionsFocused ? colors.primary : mutedColor },
             ]}
           >
             {NavigationText.transactions}
@@ -123,9 +115,9 @@ export default function TabsLayout() {
           accessibilityRole="button"
           accessibilityLabel={NavigationText.addTransaction}
           onPress={() => router.push('/transactions?add=true' as never)}
-          style={[styles.plusButton, { backgroundColor: Colors.primary, borderColor: background }]}
+          style={[styles.plusButton, { backgroundColor: colors.primary, borderColor: background }]}
         >
-          <Feather name="plus" size={26} color="#FFFFFF" />
+          <Feather name="plus" size={26} color={colors.onPrimary} />
         </Pressable>
 
         <Pressable
@@ -138,10 +130,10 @@ export default function TabsLayout() {
           <Feather
             name="credit-card"
             size={20}
-            color={isSourcesFocused ? Colors.primary : mutedColor}
+            color={isSourcesFocused ? colors.primary : mutedColor}
           />
           <Text
-            style={[styles.navLabel, { color: isSourcesFocused ? Colors.primary : mutedColor }]}
+            style={[styles.navLabel, { color: isSourcesFocused ? colors.primary : mutedColor }]}
           >
             {NavigationText.sources}
           </Text>
@@ -157,10 +149,10 @@ export default function TabsLayout() {
           <Feather
             name="settings"
             size={20}
-            color={isSettingsFocused ? Colors.primary : mutedColor}
+            color={isSettingsFocused ? colors.primary : mutedColor}
           />
           <Text
-            style={[styles.navLabel, { color: isSettingsFocused ? Colors.primary : mutedColor }]}
+            style={[styles.navLabel, { color: isSettingsFocused ? colors.primary : mutedColor }]}
           >
             {NavigationText.settings}
           </Text>
@@ -180,7 +172,7 @@ export default function TabsLayout() {
               item.basePath === '/transactions?add=true'
                 ? pathname === '/transactions' && item.path.includes('add=true')
                 : pathname.startsWith(item.basePath);
-            const activeColor = isActive ? Colors.primary : mutedColor;
+            const activeColor = isActive ? colors.primary : mutedColor;
 
             return (
               <Pressable
@@ -190,7 +182,7 @@ export default function TabsLayout() {
                 onPress={() => router.push(item.path as never)}
                 style={[
                   styles.desktopNavLink,
-                  isActive && { backgroundColor: dark ? '#1E2D27' : '#E8F5E9' },
+                  isActive && { backgroundColor: colors.primarySurface },
                 ]}
               >
                 <Feather name={item.icon} size={20} color={activeColor} />
@@ -213,9 +205,9 @@ export default function TabsLayout() {
               accessibilityRole="button"
               accessibilityLabel={NavigationText.addTransaction}
               onPress={() => router.push('/transactions?add=true' as never)}
-              style={[styles.addButton, { backgroundColor: Colors.primary }]}
+              style={[styles.addButton, { backgroundColor: colors.primary }]}
             >
-              <Feather name="plus" size={18} color="#FFFFFF" />
+              <Feather name="plus" size={18} color={colors.onPrimary} />
               <Text style={styles.addButtonText}>{NavigationText.addTransaction}</Text>
             </Pressable>
           </View>
