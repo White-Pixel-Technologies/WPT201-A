@@ -1,6 +1,5 @@
-import { Feather } from '@expo/vector-icons';
-import { Link, Stack, useRouter } from 'expo-router';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Stack, useRouter } from 'expo-router';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Text from '../../components/AppText';
 import { t } from '../../i18n';
 import { useTheme } from '../../theme/theme-context';
@@ -70,7 +69,7 @@ export default function DeleteAccountInfo() {
           This action is permanent and cannot be undone. We do not retain any copies of your
           financial data after account deletion.
         </Text>
-
+      </View>
       <View style={styles.section}>
         <Text style={[styles.heading, { color: colors.text }]}>Cannot Access the App?</Text>
         <Text style={[styles.body, { color: colors.textSecondary }]}>
@@ -78,7 +77,7 @@ export default function DeleteAccountInfo() {
           Forgot password link on the Log in screen, log in below, and then delete your account from
           Settings.
         </Text>
-
+      </View>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Log in to delete account"

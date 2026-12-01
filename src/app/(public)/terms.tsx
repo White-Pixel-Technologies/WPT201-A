@@ -1,6 +1,5 @@
-import { Feather } from '@expo/vector-icons';
-import { Link, Stack, useRouter } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Link, Stack } from 'expo-router';
+import { ScrollView, StyleSheet } from 'react-native';
 import Text from '../../components/AppText';
 import { t } from '../../i18n';
 import { useTheme } from '../../theme/theme-context';
@@ -134,7 +133,7 @@ const styles = StyleSheet.create({
   },
   link: {
     textDecorationLine: 'underline',
-    fontWeight: typography.fontWeight.bold,
+    fontWeight: 'bold',
   },
   draftHeading: {
     fontSize: 17,
