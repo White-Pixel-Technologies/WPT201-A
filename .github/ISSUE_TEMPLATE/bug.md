@@ -1,43 +1,38 @@
-\# Bug Report
+﻿# Bug Report
 
-\## Bug Title
+## Bug Title
 
 Enter a short title describing the bug.
 
-\## Bug Description
+## Bug Description
 
 Describe the issue clearly.
 
-\## Steps to Reproduce
+## Steps to Reproduce
 
-1\. Enter the first step.
+1. Enter the first step.
+2. Enter the second step.
+3. Enter the third step.
 
-2\. Enter the second step.
-
-3\. Enter the third step.
-
-\## Expected Result
+## Expected Result
 
 Describe what should happen.
 
-\## Actual Result
+## Actual Result
 
 Describe what actually happened.
 
-\## Screenshots
+## Screenshots
 
 Attach screenshots or recordings if available.
 
-\## Environment
+## Environment
 
-\- Device:
+- Device:
+- Operating System:
+- Browser:
+- App Version:
 
-\- Operating System:
-
-\- Browser:
-
-\- App Version:
-
-\## Additional Information
+## Additional Information
 
 Add any other relevant details.

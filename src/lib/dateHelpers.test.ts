@@ -29,6 +29,13 @@ describe('Date Helper Functions', () => {
     test('identifies century year 2000 as leap', () => {
       expect(isLeapYear(2000)).toBe(true);
     });
+
+    test('rejects invalid leap year inputs', () => {
+      expect(isLeapYear(NaN)).toBe(false);
+      expect(isLeapYear(Infinity)).toBe(false);
+      expect(isLeapYear(2024.5)).toBe(false);
+      expect(isLeapYear(null as unknown as number)).toBe(false);
+    });
   });
 
   describe('Days in month', () => {
@@ -92,6 +99,12 @@ describe('Date Helper Functions', () => {
     test('rejects invalid current date', () => {
       expect(isValidTransactionDate(new Date(2026, 10, 17), new Date('invalid'))).toBe(false);
     });
+
+    test('ignores time of day when validating tomorrow and minimum boundary', () => {
+      expect(isValidTransactionDate(new Date(2026, 10, 18, 23, 59, 59), now)).toBe(true);
+      expect(isValidTransactionDate(new Date(2000, 0, 1, 0, 0, 0), now)).toBe(true);
+      expect(isValidTransactionDate(null as unknown as Date, now)).toBe(false);
+    });
   });
 
   describe('Date formatting', () => {
@@ -129,6 +142,8 @@ describe('Date Helper Functions', () => {
       expect(formatFullDate(invalidDate)).toBe('');
       expect(formatMonthYear(invalidDate)).toBe('');
       expect(formatRelativeDate(invalidDate)).toBe('');
+      expect(formatRelativeDate(new Date(2026, 10, 17), invalidDate)).toBe('');
+      expect(formatFullDate(null as unknown as Date)).toBe('');
     });
   });
 

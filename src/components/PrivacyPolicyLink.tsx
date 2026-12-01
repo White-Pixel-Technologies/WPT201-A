@@ -23,8 +23,8 @@ export default function PrivacyPolicyLink() {
 
 const styles = StyleSheet.create({
   text: {
-    marginTop: 18,
-    marginBottom: 18,
+    marginTop: spacing.lg,
+    marginBottom: spacing.lg,
     alignSelf: 'center',
     fontSize: 15,
     fontWeight: '600',
@@ -32,6 +32,6 @@ const styles = StyleSheet.create({
   },
   link: {
     textDecorationLine: 'underline',
-    fontWeight: '700',
+    fontWeight: typography.fontWeight.bold,
   },
 });

@@ -1,5 +1,7 @@
-import { Link, Stack } from 'expo-router';
-import { ScrollView, StyleSheet, Text } from 'react-native';
+import { Feather } from '@expo/vector-icons';
+import { Link, Stack, useRouter } from 'expo-router';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import Text from '../../components/AppText';
 import { t } from '../../i18n';
 import { useTheme } from '../../theme/theme-context';
 
@@ -140,7 +142,6 @@ const styles = StyleSheet.create({
     marginTop: 22,
     marginBottom: 8,
   },
-  link: { textDecorationLine: 'underline' },
   body: {
     fontSize: 15,
     lineHeight: 24,
