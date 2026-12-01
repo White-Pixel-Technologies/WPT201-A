@@ -94,9 +94,7 @@ export default function DeleteAccountInfo() {
     <ScrollView contentContainerStyle={styles.container}>
       <Stack.Screen options={{ title: 'Delete Account' }} />
 
-      <Text style={styles.title}>
-        How to Delete Your {t('app.name')} Account
-      </Text>
+      <Text style={styles.title}>How to Delete Your {t('app.name')} Account</Text>
 
       <Text style={styles.updated}>Last updated: Sat, 28 Nov 2026</Text>
 
@@ -108,9 +106,7 @@ export default function DeleteAccountInfo() {
       <View style={styles.section}>
         <Text style={styles.heading}>Step-by-Step Instructions (In-App)</Text>
 
-        <Text style={styles.step}>
-          1. Open the {t('app.name')} app and log in to your account.
-        </Text>
+        <Text style={styles.step}>1. Open the {t('app.name')} app and log in to your account.</Text>
 
         <Text style={styles.step}>
           2. Tap the <Text style={styles.bold}>Settings</Text> tab in the bottom navigation bar.
@@ -158,8 +154,8 @@ export default function DeleteAccountInfo() {
             onPress={() => router.push('/(auth)/login')}
           >
             Log in
-          </Text>
-          {' '}screen, log in below, and then delete your account from Settings.
+          </Text>{' '}
+          screen, log in below, and then delete your account from Settings.
         </Text>
       </View>
 
