@@ -19,7 +19,12 @@ import { useSession } from '../../lib/session';
 import { supabase } from '../../lib/supabase';
 import { generateUUID } from '../../lib/uuid';
 import { t } from '../../i18n';
-import { formatAmount, cleanPastedAmount, sanitizeAmountInput } from '../../lib/money';
+import {
+  cleanPastedAmount,
+  finishAmountInput,
+  formatAmount,
+  sanitizeAmountInput,
+} from '../../lib/money';
 import ConfirmSheet from '../ui/ConfirmSheet';
 import InlineError from '../ui/InlineError';
 
@@ -490,10 +495,17 @@ export default function SourceForm({
           <Controller
             control={control}
             name="openingAmount"
-            render={({ field: { value } }) => (
+            render={({ field: { onBlur, value } }) => (
               <TextInput
                 value={value}
                 onChangeText={(val) => handleAmountInput(val, 'openingAmount')}
+                onBlur={() => {
+                  setValue('openingAmount', finishAmountInput(value ?? ''), {
+                    shouldValidate: true,
+                    shouldDirty: true,
+                  });
+                  onBlur();
+                }}
                 placeholder="0.00"
                 placeholderTextColor={subtextColor}
                 keyboardType="decimal-pad"
@@ -563,10 +575,17 @@ export default function SourceForm({
             <Controller
               control={control}
               name="creditLimit"
-              render={({ field: { value } }) => (
+              render={({ field: { onBlur, value } }) => (
                 <TextInput
                   value={value ?? ''}
                   onChangeText={(val) => handleAmountInput(val, 'creditLimit')}
+                  onBlur={() => {
+                    setValue('creditLimit', finishAmountInput(value ?? ''), {
+                      shouldValidate: true,
+                      shouldDirty: true,
+                    });
+                    onBlur();
+                  }}
                   placeholder={t('source.form.credit_limit.placeholder')}
                   placeholderTextColor={subtextColor}
                   keyboardType="decimal-pad"

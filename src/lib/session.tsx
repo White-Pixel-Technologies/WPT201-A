@@ -211,7 +211,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     async (email: string, password: string, fullName?: string): Promise<string | null> => {
       try {
         const { error } = await supabase.auth.signUp({
-          email: email.trim(),
+          email: email.trim().toLowerCase(),
           password,
           options: {
             data: fullName ? { full_name: fullName } : undefined,
@@ -293,12 +293,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         return error.message ?? null;
       }
 
-      // AUTH-23: After password update, sign out all other active sessions
-      // so they cannot continue using old credentials on other devices.
+      // AUTH-23: Best-effort sign-out of other sessions after the password update.
       try {
-        await supabase.auth.signOut({ scope: 'others' });
+        const { error: signOutError } = await supabase.auth.signOut({ scope: 'others' });
+        if (signOutError) {
+          console.warn('Password updated, but other sessions could not be signed out.');
+        }
       } catch {
-        // signOut 'others' is best-effort — do not fail password update if it errors.
+        console.warn('Password updated, but other sessions could not be signed out.');
       }
 
       return null;

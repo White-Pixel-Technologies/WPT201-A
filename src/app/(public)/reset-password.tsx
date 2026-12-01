@@ -5,6 +5,8 @@ import type { EmailOtpType } from '@supabase/supabase-js';
 import { useSession } from '../../lib/session';
 import { supabase } from '../../lib/supabase';
 import { useNetworkStatus } from '../../lib/useNetworkStatus';
+import { clearAuthCallbackParameters } from '../../lib/authCallbackUrl';
+import { getPasswordChecks } from '../../lib/signupValidation';
 import { useTheme } from '../../theme/theme-context';
 import { t } from '../../i18n';
 
@@ -17,7 +19,6 @@ export default function ResetPassword() {
     token?: string | string[];
     type?: string | string[];
     error?: string | string[];
-    error_description?: string | string[];
   }>();
 
   const { updatePassword } = useSession();
@@ -30,19 +31,22 @@ export default function ResetPassword() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
 
-  const hasMinLength = password.length >= 8;
-  const hasMaxLength = password.length <= 64;
-  const hasLetter = /[A-Za-z]/.test(password);
-  const hasNumber = /[0-9]/.test(password);
-  const hasAllowedCharacters = /^[\x20-\x7E]*$/.test(password);
+  const passwordChecks = getPasswordChecks(password);
 
   const isPasswordValid =
-    hasMinLength && hasMaxLength && hasLetter && hasNumber && hasAllowedCharacters;
+    passwordChecks.hasLength &&
+    passwordChecks.hasLetter &&
+    passwordChecks.hasNumber &&
+    passwordChecks.hasAllowedCharacters;
 
   useEffect(() => {
     let active = true;
 
     async function checkSessionOrToken() {
+      const hash = typeof window === 'undefined' ? '' : (window.location?.hash.substring(1) ?? '');
+      const hashParams = new URLSearchParams(hash);
+      clearAuthCallbackParameters();
+
       // 1. Direct query param error
       if (params.error) {
         if (active) {
@@ -53,10 +57,7 @@ export default function ResetPassword() {
       }
 
       // 2. Hash params on web (Supabase implicit / recovery flow)
-      if (typeof window !== 'undefined' && window.location?.hash) {
-        const hash = window.location.hash.substring(1);
-        const hashParams = new URLSearchParams(hash);
-
+      if (hash) {
         if (hashParams.get('error')) {
           if (active) {
             setStatus('invalid');
@@ -86,7 +87,7 @@ export default function ResetPassword() {
         }
       }
 
-      // 3. token_hash param (Supabase PKCE / email recovery link)
+      // 3. token_hash param (email recovery OTP verified by Supabase)
       const rawTokenHash = params.token_hash ?? params.token;
       const tokenHash = Array.isArray(rawTokenHash) ? rawTokenHash[0] : rawTokenHash;
       const rawType = params.type;
@@ -104,19 +105,27 @@ export default function ResetPassword() {
 
         const otpType: EmailOtpType = 'recovery';
 
-        const { error } = await supabase.auth.verifyOtp({
-          token_hash: tokenHash,
-          type: otpType,
-        });
+        try {
+          const { error } = await supabase.auth.verifyOtp({
+            token_hash: tokenHash,
+            type: otpType,
+          });
 
-        if (!error && active) {
-          setStatus('ready');
-          return;
-        }
+          if (!error && active) {
+            setStatus('ready');
+            return;
+          }
 
-        if (active) {
-          setStatus('invalid');
-          setMessage(t('info.link.expired'));
+          if (active) {
+            setStatus('invalid');
+            setMessage(t('info.link.expired'));
+          }
+        } catch {
+          // Treat unexpected verification failures like an invalid recovery link.
+          if (active) {
+            setStatus('invalid');
+            setMessage(t('info.link.expired'));
+          }
         }
         return;
       }
@@ -243,18 +252,33 @@ export default function ResetPassword() {
             </Text>
             <Text
               style={
-                hasMinLength && hasMaxLength
+                passwordChecks.hasLength ? { color: colors.success } : { color: colors.textMuted }
+              }
+            >
+              {passwordChecks.hasLength ? '\u2713' : '\u25CB'} {t('reset.req.length')}
+            </Text>
+            <Text
+              style={
+                passwordChecks.hasLetter ? { color: colors.success } : { color: colors.textMuted }
+              }
+            >
+              {passwordChecks.hasLetter ? '\u2713' : '\u25CB'} {t('reset.req.letter')}
+            </Text>
+            <Text
+              style={
+                passwordChecks.hasNumber ? { color: colors.success } : { color: colors.textMuted }
+              }
+            >
+              {passwordChecks.hasNumber ? '\u2713' : '\u25CB'} {t('reset.req.number')}
+            </Text>
+            <Text
+              style={
+                passwordChecks.hasAllowedCharacters
                   ? { color: colors.success }
                   : { color: colors.textMuted }
               }
             >
-              {hasMinLength && hasMaxLength ? '✓' : '○'} {t('reset.req.length')}
-            </Text>
-            <Text style={hasLetter ? { color: colors.success } : { color: colors.textMuted }}>
-              {hasLetter ? '✓' : '○'} {t('reset.req.letter')}
-            </Text>
-            <Text style={hasNumber ? { color: colors.success } : { color: colors.textMuted }}>
-              {hasNumber ? '✓' : '○'} {t('reset.req.number')}
+              {passwordChecks.hasAllowedCharacters ? '\u2713' : '\u25CB'} {t('reset.req.chars')}
             </Text>
           </View>
 

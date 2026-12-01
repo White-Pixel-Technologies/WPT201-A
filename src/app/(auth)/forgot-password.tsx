@@ -29,7 +29,11 @@ export default function ForgotPassword() {
 
     const normalizedEmail = email.trim().toLowerCase();
 
-    if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+    if (
+      !normalizedEmail ||
+      normalizedEmail.length > 254 ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)
+    ) {
       setMessage(t('err.email.invalid'));
       return;
     }
@@ -94,6 +98,7 @@ export default function ForgotPassword() {
             keyboardType="email-address"
             autoCapitalize="none"
             autoCorrect={false}
+            maxLength={254}
             editable={!loading}
             returnKeyType="go"
             onSubmitEditing={handleReset}

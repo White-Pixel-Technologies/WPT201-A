@@ -27,6 +27,7 @@
   "err.unavailable.tag": "This tag is no longer available. Pick another.",
   "err.delete.failed": "Couldn't delete your account. Please try again.",
   "info.offline": "You're offline. Changes can't be saved until you're back online.",
+  "info.network.unavailable": "Couldn't verify your connection. Check your internet connection and try again.",
   "info.offline.save": "Connect to the internet to save.",
   "info.offline.view": "Connect to the internet to see this.",
   "info.signup.check": "Check your inbox. If {email} needs verifying, a link is on its way. Already verified? Log in.",

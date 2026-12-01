@@ -6,7 +6,7 @@ import { t } from '../../i18n';
 import { useSession } from '../../lib/session';
 import { useNetworkStatus } from '../../lib/useNetworkStatus';
 import { useTheme } from '../../theme/theme-context';
-import { getSignupPasswordChecks, validateSignup } from '../../lib/signupValidation';
+import { getPasswordChecks, validateSignup } from '../../lib/signupValidation';
 
 export default function Signup() {
   const { signUp } = useSession();
@@ -23,7 +23,7 @@ export default function Signup() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
 
-  const passwordChecks = getSignupPasswordChecks(password);
+  const passwordChecks = getPasswordChecks(password);
 
   async function handleSignup() {
     if (submitting.current) return;
@@ -37,7 +37,7 @@ export default function Signup() {
     }
 
     const cleanName = name.trim();
-    const cleanEmail = email.trim();
+    const cleanEmail = email.trim().toLowerCase();
 
     submitting.current = true;
     setLoading(true);

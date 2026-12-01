@@ -1,4 +1,4 @@
-import { getSignupPasswordChecks, validateSignup } from '../signupValidation';
+import { getPasswordChecks, validateSignup } from '../signupValidation';
 
 const validInput = {
   name: 'Alex Example',
@@ -61,13 +61,13 @@ describe('Signup validation', () => {
   });
 
   it('exposes all four existing password checklist rules', () => {
-    expect(getSignupPasswordChecks('Abc def1')).toEqual({
+    expect(getPasswordChecks('Abc def1')).toEqual({
       hasLength: true,
       hasLetter: true,
       hasNumber: true,
       hasAllowedCharacters: true,
     });
-    expect(getSignupPasswordChecks('')).toEqual({
+    expect(getPasswordChecks('')).toEqual({
       hasLength: false,
       hasLetter: false,
       hasNumber: false,

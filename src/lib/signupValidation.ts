@@ -1,6 +1,6 @@
 import type { TranslationParams } from '../i18n';
 
-export type SignupPasswordChecks = {
+export type PasswordChecks = {
   hasLength: boolean;
   hasLetter: boolean;
   hasNumber: boolean;
@@ -18,7 +18,7 @@ export type SignupValidationIssue = {
   params?: TranslationParams;
 };
 
-export function getSignupPasswordChecks(password: string): SignupPasswordChecks {
+export function getPasswordChecks(password: string): PasswordChecks {
   return {
     hasLength: password.length >= 8 && password.length <= 64,
     hasLetter: /[A-Za-z]/.test(password),
@@ -52,7 +52,7 @@ export function validateSignup(
     return { key: 'err.email.invalid' };
   }
 
-  const checks = getSignupPasswordChecks(password);
+  const checks = getPasswordChecks(password);
 
   if (!checks.hasAllowedCharacters) {
     return { key: 'err.password.chars' };

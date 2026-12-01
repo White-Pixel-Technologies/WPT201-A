@@ -16,7 +16,6 @@ import { useTheme } from '../../theme/theme-context';
 import { useNetworkStatus } from '../../lib/useNetworkStatus';
 import { supabase } from '../../lib/supabase';
 import { t } from '../../i18n';
-import OfflineBanner from '../../components/ui/OfflineBanner';
 import InlineError from '../../components/ui/InlineError';
 
 const MAX_NAME_LENGTH = 40;
@@ -83,8 +82,6 @@ export default function OnboardingNameScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
-        <OfflineBanner visible={!isOnline} />
-
         <View style={styles.cardContainer}>
           <View
             style={[styles.card, { backgroundColor: colors.surface, shadowColor: colors.text }]}

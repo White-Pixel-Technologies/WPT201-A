@@ -17,7 +17,7 @@ import OfflineBanner from '../components/ui/OfflineBanner';
 
 function AppContent() {
   const { ready, isLoggedIn, onboardingStep } = useSession();
-  const { isOnline } = useNetworkStatus();
+  const { status: networkStatus } = useNetworkStatus();
   const router = useRouter();
   const segments = useSegments();
   const pathname = usePathname();
@@ -61,7 +61,10 @@ function AppContent() {
 
   return (
     <View style={styles.container}>
-      <OfflineBanner visible={!isOnline} />
+      <OfflineBanner
+        visible={networkStatus === 'offline' || networkStatus === 'unknown'}
+        networkUnknown={networkStatus === 'unknown'}
+      />
       <View style={styles.content}>
         <Stack screenOptions={{ headerShown: false }} />
       </View>
