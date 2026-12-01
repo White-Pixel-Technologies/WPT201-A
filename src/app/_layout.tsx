@@ -17,7 +17,7 @@ import OfflineBanner from '../components/ui/OfflineBanner';
 
 function AppContent() {
   const { ready, isLoggedIn, onboardingStep } = useSession();
-  const { isOnline } = useNetworkStatus();
+  const { status: networkStatus } = useNetworkStatus();
   const router = useRouter();
   const segments = useSegments();
   const pathname = usePathname();
@@ -28,6 +28,7 @@ function AppContent() {
 
     const currentGroup = segments[0] as string | undefined;
     const isRoot = !currentGroup;
+    const isCheckEmailRoute = currentGroup === '(auth)' && pathname.endsWith('/check-email');
     // D4: '+not-found' must also be public so logged-out users see the 404
     // screen instead of being redirected to Welcome.
     const isPublic =
@@ -47,6 +48,8 @@ function AppContent() {
     }
 
     // User is logged in
+    if (isCheckEmailRoute) return;
+
     if (onboardingStep < ONBOARDING_DONE) {
       if (currentGroup !== 'onboarding' && currentGroup !== '(public)') {
         router.replace(nextOnboardingHref(onboardingStep));
@@ -61,7 +64,10 @@ function AppContent() {
 
   return (
     <View style={styles.container}>
-      <OfflineBanner visible={!isOnline} />
+      <OfflineBanner
+        visible={networkStatus === 'offline' || networkStatus === 'unknown'}
+        networkUnknown={networkStatus === 'unknown'}
+      />
       <View style={styles.content}>
         <Stack screenOptions={{ headerShown: false }} />
       </View>

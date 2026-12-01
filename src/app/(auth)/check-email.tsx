@@ -4,7 +4,6 @@ import { Link, useLocalSearchParams } from 'expo-router';
 import { supabase } from '../../lib/supabase';
 import { useNetworkStatus } from '../../lib/useNetworkStatus';
 import { useTheme } from '../../theme/theme-context';
-import OfflineBanner from '../../components/ui/OfflineBanner';
 import { VERIFY_REDIRECT_URL } from '../../constants/urls';
 import { t } from '../../i18n';
 
@@ -68,8 +67,6 @@ export default function CheckEmail() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <OfflineBanner visible={!isOnline} />
-
       <Text style={[styles.icon, { color: colors.primary }]}>✉</Text>
       <Text style={[styles.title, { color: colors.text }]}>{t('checkemail.title')}</Text>
 

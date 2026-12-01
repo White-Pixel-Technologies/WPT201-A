@@ -1,15 +1,15 @@
 import { Link } from 'expo-router';
-import { StyleSheet } from 'react-native';
-import Text from './AppText';
+import { StyleSheet, Text } from 'react-native';
 import { t } from '../i18n';
-import { spacing, typography } from '../theme';
 import { useTheme } from '../theme/theme-context';
+import { spacing } from '../theme/spacing';
+import { typography } from '../theme/typography';
 
 export default function PrivacyPolicyLink() {
   const { colors } = useTheme();
 
   return (
-    <Text style={[styles.text, { color: colors.textSecondary }]}>
+    <Text style={[styles.text, { color: colors.textMuted }]}>
       {t('welcome.consent.prefix')}{' '}
       <Link href="/terms" style={[styles.link, { color: colors.primary }]}>
         {t('welcome.consent.terms')}
@@ -28,9 +28,8 @@ const styles = StyleSheet.create({
     marginTop: spacing.lg,
     marginBottom: spacing.lg,
     alignSelf: 'center',
-    fontSize: typography.fontSize.sm,
-    lineHeight: typography.lineHeight.sm,
-    fontWeight: typography.fontWeight.medium,
+    fontSize: 15,
+    fontWeight: '600',
     textAlign: 'center',
   },
   link: {

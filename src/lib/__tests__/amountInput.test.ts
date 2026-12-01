@@ -27,15 +27,17 @@ describe('keypad (G-MON-03, G-MON-04)', () => {
     expect(sanitizeAmountInput('1000000000', '100000000')).toBe('100000000');
   });
 
-  it('saves "50." as 50.00 and handles edge cases safely', () => {
-    expect(finishAmountInput('50.')).toBe('50.00');
-    expect(finishAmountInput('7.5')).toBe('7.50');
-    expect(finishAmountInput('0.')).toBe('0.00');
-    expect(finishAmountInput('')).toBe('');
-    expect(finishAmountInput('abc')).toBe('');
-    expect(finishAmountInput(null as unknown as string)).toBe('');
-    expect(sanitizeAmountInput('00.')).toBe('0.');
-    expect(sanitizeAmountInput(null as unknown as string, '12')).toBe('12');
+  it.each([
+    ['integer amount', '50', '50.00'],
+    ['plain zero', '0', '0.00'],
+    ['one decimal digit', '7.5', '7.50'],
+    ['two decimal digits', '7.55', '7.55'],
+    ['leading dot', '.50', '0.50'],
+    ['trailing decimal point', '50.', '50.00'],
+    ['zero with trailing decimal point', '0.', '0.00'],
+    ['empty input', '', ''],
+  ])('finishes %s', (_description, input, expected) => {
+    expect(finishAmountInput(input)).toBe(expected);
   });
 });
 

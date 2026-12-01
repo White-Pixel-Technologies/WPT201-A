@@ -1,23 +1,43 @@
 import { useEffect, useState } from 'react';
 import * as Network from 'expo-network';
 
+export type NetworkStatus = 'checking' | 'online' | 'offline' | 'unknown';
+
+export function getNetworkStatus(state: Network.NetworkState): Exclude<NetworkStatus, 'checking'> {
+  if (state.isConnected === false || state.isInternetReachable === false) {
+    return 'offline';
+  }
+
+  if (state.isConnected === true && state.isInternetReachable === true) {
+    return 'online';
+  }
+
+  return 'unknown';
+}
+
 export function useNetworkStatus() {
-  const [isOnline, setIsOnline] = useState(true);
+  const [status, setStatus] = useState<NetworkStatus>('checking');
 
   useEffect(() => {
     let mounted = true;
+    let receivedNetworkEvent = false;
 
     Network.getNetworkStateAsync()
       .then((state) => {
-        if (mounted) {
-          setIsOnline(state.isConnected !== false && state.isInternetReachable !== false);
+        if (mounted && !receivedNetworkEvent) {
+          setStatus(getNetworkStatus(state));
         }
       })
-      .catch(() => {});
+      .catch(() => {
+        if (mounted && !receivedNetworkEvent) {
+          setStatus('unknown');
+        }
+      });
 
     const subscription = Network.addNetworkStateListener((state) => {
       if (mounted) {
-        setIsOnline(state.isConnected !== false && state.isInternetReachable !== false);
+        receivedNetworkEvent = true;
+        setStatus(getNetworkStatus(state));
       }
     });
 
@@ -27,5 +47,5 @@ export function useNetworkStatus() {
     };
   }, []);
 
-  return { isOnline };
+  return { isOnline: status === 'online', status };
 }

@@ -5,6 +5,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -38,6 +39,7 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
 
   const [mode, setModeState] = useState<ThemeMode>('system');
   const [isReady, setIsReady] = useState(false);
+  const hasUserSelectedMode = useRef(false);
 
   useEffect(() => {
     let isActive = true;
@@ -46,7 +48,11 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
       try {
         const savedMode = await AsyncStorage.getItem(STORAGE_KEY);
 
-        if (isActive && (savedMode === 'system' || savedMode === 'light' || savedMode === 'dark')) {
+        if (
+          isActive &&
+          !hasUserSelectedMode.current &&
+          (savedMode === 'system' || savedMode === 'light' || savedMode === 'dark')
+        ) {
           setModeState(savedMode);
         }
       } catch (error) {
@@ -66,6 +72,7 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
   }, []);
 
   const setMode = useCallback((newMode: ThemeMode) => {
+    hasUserSelectedMode.current = true;
     setModeState(newMode);
 
     AsyncStorage.setItem(STORAGE_KEY, newMode).catch((error) => {

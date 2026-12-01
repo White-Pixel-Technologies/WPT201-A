@@ -5,9 +5,10 @@ import { useTheme } from '../../theme/theme-context';
 
 type OfflineBannerProps = {
   visible: boolean;
+  networkUnknown?: boolean;
 };
 
-export default function OfflineBanner({ visible }: OfflineBannerProps) {
+export default function OfflineBanner({ visible, networkUnknown = false }: OfflineBannerProps) {
   // D3: Use semantic warning tokens from ThemeContext.
   const { colors } = useTheme();
 
@@ -24,7 +25,9 @@ export default function OfflineBanner({ visible }: OfflineBannerProps) {
     >
       <MaterialCommunityIcons name="wifi-off" size={18} color={textColor} accessible={false} />
 
-      <Text style={[styles.message, { color: textColor }]}>{t('info.offline')}</Text>
+      <Text style={[styles.message, { color: textColor }]}>
+        {t(networkUnknown ? 'info.network.unavailable' : 'info.offline')}
+      </Text>
     </View>
   );
 }

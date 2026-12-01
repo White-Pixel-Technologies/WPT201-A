@@ -6,7 +6,7 @@ import { t } from '../i18n';
 type SafeSaveAction = () => Promise<unknown | null>;
 
 export function useSafeSave() {
-  const { isOnline } = useNetworkStatus();
+  const { isOnline, status } = useNetworkStatus();
   const savingRef = useRef(false);
 
   const [isSaving, setIsSaving] = useState(false);
@@ -17,7 +17,7 @@ export function useSafeSave() {
       if (savingRef.current) return false;
 
       if (!isOnline) {
-        setErrorMessage(t('info.offline.save'));
+        setErrorMessage(t(status === 'offline' ? 'info.offline.save' : 'info.network.unavailable'));
         return false;
       }
 
@@ -42,7 +42,7 @@ export function useSafeSave() {
         setIsSaving(false);
       }
     },
-    [isOnline],
+    [isOnline, status],
   );
 
   const clearError = useCallback(() => {

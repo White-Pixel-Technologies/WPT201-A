@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import type { EmailOtpType } from '@supabase/supabase-js';
 import { supabase } from '../../lib/supabase';
+import { clearAuthCallbackParameters } from '../../lib/authCallbackUrl';
 import { useTheme } from '../../theme/theme-context';
 import { t } from '../../i18n';
 
@@ -14,7 +15,6 @@ export default function VerifyEmail() {
     token?: string | string[];
     type?: string | string[];
     error?: string | string[];
-    error_description?: string | string[];
   }>();
 
   const router = useRouter();
@@ -34,33 +34,28 @@ export default function VerifyEmail() {
     let active = true;
 
     async function verifyEmail() {
+      const hash = typeof window === 'undefined' ? '' : (window.location?.hash.substring(1) ?? '');
+      const hashParams = new URLSearchParams(hash);
+      clearAuthCallbackParameters();
+
       // 1. Check if an error was passed directly via query params
       const errorParam = Array.isArray(params.error) ? params.error[0] : params.error;
-      const errorDesc = Array.isArray(params.error_description)
-        ? params.error_description[0]
-        : params.error_description;
 
       if (errorParam) {
         if (active) {
           setStatus('failed');
-          setErrorMessage(errorDesc ? decodeURIComponent(errorDesc) : t('info.link.expired'));
+          setErrorMessage(t('info.link.expired'));
         }
         return;
       }
 
       // 2. Check for tokens or errors in URL hash on Web
-      if (typeof window !== 'undefined' && window.location?.hash) {
-        const hash = window.location.hash.substring(1);
-        const hashParams = new URLSearchParams(hash);
-
+      if (hash) {
         const hashError = hashParams.get('error');
-        const hashErrorDesc = hashParams.get('error_description');
         if (hashError) {
           if (active) {
             setStatus('failed');
-            setErrorMessage(
-              hashErrorDesc ? decodeURIComponent(hashErrorDesc) : t('info.link.expired'),
-            );
+            setErrorMessage(t('info.link.expired'));
           }
           return;
         }
@@ -68,6 +63,15 @@ export default function VerifyEmail() {
         const accessToken = hashParams.get('access_token');
         const refreshToken = hashParams.get('refresh_token');
         if (accessToken && refreshToken) {
+          const hashType = hashParams.get('type');
+          if (hashType !== 'signup' && hashType !== 'email') {
+            if (active) {
+              setStatus('failed');
+              setErrorMessage(t('info.link.expired'));
+            }
+            return;
+          }
+
           try {
             const { error: sessionError } = await supabase.auth.setSession({
               access_token: accessToken,
@@ -137,18 +141,7 @@ export default function VerifyEmail() {
         return;
       }
 
-      // 4. Check if the user already has an active session
-      try {
-        const { data: sessionData } = await supabase.auth.getSession();
-        if (sessionData?.session?.user && active) {
-          setStatus('verified');
-          return;
-        }
-      } catch {
-        // Fall through to failed
-      }
-
-      // 5. No token or active session found
+      // An existing session alone does not prove that this email callback succeeded.
       if (active) {
         setStatus('failed');
         setErrorMessage(t('info.link.expired'));
@@ -160,7 +153,7 @@ export default function VerifyEmail() {
     return () => {
       active = false;
     };
-  }, [tokenHash, typeParam, params.error, params.error_description]);
+  }, [tokenHash, typeParam, params.error]);
 
   useEffect(() => {
     if (status !== 'verified') return;

@@ -4,7 +4,6 @@ import { Link } from 'expo-router';
 import { useSession } from '../../lib/session';
 import { useNetworkStatus } from '../../lib/useNetworkStatus';
 import { useTheme } from '../../theme/theme-context';
-import OfflineBanner from '../../components/ui/OfflineBanner';
 import { t } from '../../i18n';
 
 export default function ForgotPassword() {
@@ -30,7 +29,11 @@ export default function ForgotPassword() {
 
     const normalizedEmail = email.trim().toLowerCase();
 
-    if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+    if (
+      !normalizedEmail ||
+      normalizedEmail.length > 254 ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)
+    ) {
       setMessage(t('err.email.invalid'));
       return;
     }
@@ -52,13 +55,11 @@ export default function ForgotPassword() {
 
   return (
     <ScrollView contentContainerStyle={[styles.container, { backgroundColor: colors.background }]}>
-      <OfflineBanner visible={!isOnline} />
-
       <Text style={[styles.title, { color: colors.text }]}>{t('forgot.title')}</Text>
 
       {message ? (
         <Text
-          style={[styles.error, { backgroundColor: colors.error + '18', color: colors.error }]}
+          style={[styles.error, { backgroundColor: colors.errorBackground, color: colors.error }]}
           accessibilityRole="alert"
           accessibilityLiveRegion="polite"
         >
@@ -68,7 +69,11 @@ export default function ForgotPassword() {
 
       {submitted ? (
         <>
-          <Text style={[styles.message, { color: colors.textSecondary }]}>
+          <Text
+            style={[styles.message, { color: colors.textSecondary }]}
+            accessibilityRole="alert"
+            accessibilityLiveRegion="polite"
+          >
             {t('info.reset.sent')}
           </Text>
           <Link href="/(auth)/login" style={[styles.link, { color: colors.primary }]}>
@@ -97,6 +102,7 @@ export default function ForgotPassword() {
             keyboardType="email-address"
             autoCapitalize="none"
             autoCorrect={false}
+            maxLength={254}
             editable={!loading}
             returnKeyType="go"
             onSubmitEditing={handleReset}
@@ -112,6 +118,7 @@ export default function ForgotPassword() {
             onPress={handleReset}
             disabled={!isOnline || loading}
             accessibilityRole="button"
+            accessibilityState={{ disabled: !isOnline || loading, busy: loading }}
           >
             <Text style={[styles.buttonText, { color: colors.onPrimary }]}>
               {loading ? t('forgot.sending') : t('forgot.submit')}
