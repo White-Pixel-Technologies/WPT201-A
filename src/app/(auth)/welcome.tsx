@@ -1,50 +1,7 @@
-import { Link } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import PrivacyPolicyLink from '../../components/PrivacyPolicyLink';
-import { t } from '../../i18n';
-import { useTheme } from '../../theme/theme-context';
+import { Redirect } from 'expo-router';
 
 export default function Welcome() {
-  const { colors } = useTheme();
-
-  return (
-    <ScrollView
-      style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={styles.content}
-    >
-      <Text style={[styles.logo, { color: colors.primary }]}>{t('app.name')}</Text>
-
-      <View style={styles.actions}>
-        <Link href="/(auth)/signup" asChild>
-          <Pressable
-            style={StyleSheet.flatten([styles.primaryButton, { backgroundColor: colors.primary }])}
-            accessibilityRole="button"
-            accessibilityLabel={t('welcome.create_account')}
-          >
-            <Text style={[styles.primaryText, { color: colors.onPrimary }]}>
-              {t('welcome.create_account')}
-            </Text>
-          </Pressable>
-        </Link>
-
-        <Link href="/(auth)/login" asChild>
-          <Pressable
-            style={StyleSheet.flatten([
-              styles.secondaryButton,
-              { borderColor: colors.border, backgroundColor: colors.surface },
-            ])}
-            accessibilityRole="button"
-            accessibilityLabel={t('welcome.login')}
-          >
-            <Text style={[styles.secondaryText, { color: colors.text }]}>{t('welcome.login')}</Text>
-          </Pressable>
-        </Link>
-      </View>
-
-      <PrivacyPolicyLink />
-      <Text style={[styles.credit, { color: colors.textMuted }]}>{t('welcome.credit')}</Text>
-    </ScrollView>
-  );
+  return <Redirect href="/(auth)/login" />;
 }
 
 const styles = StyleSheet.create({
