@@ -14,10 +14,9 @@ import {
   View,
 } from 'react-native';
 import InlineError from '../../components/ui/InlineError';
-import OfflineBanner from '../../components/ui/OfflineBanner';
 import { t } from '../../i18n';
 import { getDatabaseErrorKey } from '../../lib/databaseErrors';
-import { cleanPastedAmount, sanitizeAmountInput } from '../../lib/money';
+import { cleanPastedAmount, finishAmountInput, sanitizeAmountInput } from '../../lib/money';
 import { useSession } from '../../lib/session';
 import { supabase } from '../../lib/supabase';
 import { useNetworkStatus } from '../../lib/useNetworkStatus';
@@ -190,8 +189,6 @@ export default function OnboardingSourceScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
-        <OfflineBanner visible={!isOnline} />
-
         <View style={styles.cardContainer}>
           <View
             style={[styles.card, { backgroundColor: colors.surface, shadowColor: colors.text }]}
@@ -316,6 +313,7 @@ export default function OnboardingSourceScreen() {
                 <TextInput
                   value={openingBalance}
                   onChangeText={(val) => handleAmountChange(val, setOpeningBalance)}
+                  onBlur={() => setOpeningBalance((value) => finishAmountInput(value))}
                   placeholder="0.00"
                   placeholderTextColor={colors.textSecondary}
                   keyboardType="decimal-pad"
@@ -362,6 +360,7 @@ export default function OnboardingSourceScreen() {
                   <TextInput
                     value={creditLimit}
                     onChangeText={(val) => handleAmountChange(val, setCreditLimit)}
+                    onBlur={() => setCreditLimit((value) => finishAmountInput(value))}
                     placeholder={t('onboarding.source.credit_limit.placeholder')}
                     placeholderTextColor={colors.textSecondary}
                     keyboardType="decimal-pad"
@@ -384,6 +383,7 @@ export default function OnboardingSourceScreen() {
                   <TextInput
                     value={currentOutstanding}
                     onChangeText={(val) => handleAmountChange(val, setCurrentOutstanding)}
+                    onBlur={() => setCurrentOutstanding((value) => finishAmountInput(value))}
                     placeholder="0.00"
                     placeholderTextColor={colors.textSecondary}
                     keyboardType="decimal-pad"

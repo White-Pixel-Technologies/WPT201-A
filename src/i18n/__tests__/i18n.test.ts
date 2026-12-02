@@ -98,11 +98,11 @@ function findDuplicateJsonKeys(rawJson: string): string[] {
 }
 
 describe('i18n shared text (en.json & t)', () => {
-  it('loads English translation messages with all 278 keys', () => {
+  it('loads English translation messages with all 292 keys', () => {
     expect(en).toBeDefined();
     expect(typeof en).toBe('object');
     expect(Array.isArray(en)).toBe(false);
-    expect(Object.keys(en)).toHaveLength(278);
+    expect(Object.keys(en)).toHaveLength(292);
   });
 
   it('exports both named and default t function', () => {
@@ -129,7 +129,44 @@ describe('i18n shared text (en.json & t)', () => {
     expect(t('settings.logout')).toBe('Log out');
   });
 
+  it('resolves D5 auth and D6 password reset translations', () => {
+    const authKeys = [
+      'err.password.required',
+      'info.network.unavailable',
+      'checkemail.title',
+      'checkemail.different_email',
+      'checkemail.fallback_email',
+      'login.title',
+      'login.subtitle',
+      'login.password',
+      'login.loading',
+      'login.signup.prompt',
+      'signup.subtitle',
+      'signup.loading',
+      'signup.login.prompt',
+      'forgot.title',
+      'forgot.helper',
+      'forgot.email.placeholder',
+      'forgot.back',
+      'forgot.sending',
+      'forgot.submit',
+      'reset.checking',
+      'reset.request_new',
+    ] as const;
+
+    for (const key of authKeys) {
+      expect(en[key]).toBeTruthy();
+      expect(t(key)).not.toBe(key);
+    }
+
+    expect(t('reset.request_new')).toBe('Send new link');
+    expect(t('signup.subtitle')).toBe('Start managing your money with WPT 201 - A.');
+    expect(t('signup.loading')).toBe('Creating account...');
+    expect(t('signup.login.prompt')).toBe('Already have an account?');
+  });
+
   it('fills {app} automatically from app.name', () => {
+    expect(t('login.subtitle')).toBe('Log in to your WPT 201 - A account.');
     expect(t('confirm.logout.title')).toBe('Log out of WPT 201 - A on this device?');
     expect(t('info.notif.blocked')).toBe(
       "Notifications are blocked for WPT 201 - A. Turn them on in your phone's Settings.",
@@ -164,7 +201,7 @@ describe('i18n shared text (en.json & t)', () => {
     expect(t('confirm.delete.txn.title', { type: 'expense', amount: '$25' })).toBe(
       'Delete this expense of $25?',
     );
-    expect(t('checkemail.resend.countdown', { seconds: 30 })).toBe('Resend email (30)');
+    expect(t('checkemail.resend.countdown', { seconds: 30 })).toBe('Resend email (30s)');
     expect(t('search.results', { count: 0 })).toBe('0 results');
     expect(t('label.adjust.balance', { signed_amount: '+100' })).toBe('Balance +100');
     expect(t('info.adjust.preview', { effect: '-50' })).toBe('This will add an adjustment of -50.');
@@ -210,5 +247,32 @@ describe('i18n shared text (en.json & t)', () => {
     expect(() => JSON.parse(raw)).not.toThrow();
     expect(findDuplicateJsonKeys(raw)).toEqual([]);
     expect(findDuplicateJsonKeys('{"a":"1","b":"2","a":"3"}')).toEqual(['a']);
+  });
+
+  it('resolves every static t() key referenced in app source files', () => {
+    const srcRoot = path.resolve(__dirname, '../..');
+    const missingRefs: string[] = [];
+
+    function scanDir(dir: string) {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const fullPath = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          scanDir(fullPath);
+        } else if (/\.(ts|tsx)$/.test(entry.name) && !entry.name.includes('.test.')) {
+          const content = fs.readFileSync(fullPath, 'utf8');
+          const regex = /\bt\(\s*['"]([^'"]+)['"]/g;
+          let match: RegExpExecArray | null;
+          while ((match = regex.exec(content)) !== null) {
+            const key = match[1];
+            if (!Object.prototype.hasOwnProperty.call(en, key)) {
+              missingRefs.push(`${path.relative(srcRoot, fullPath)} -> ${key}`);
+            }
+          }
+        }
+      }
+    }
+
+    scanDir(srcRoot);
+    expect(missingRefs).toEqual([]);
   });
 });

@@ -56,6 +56,11 @@ const config: ExpoConfig = {
         backgroundColor: '#208AEF',
         image: './assets/images/splash-icon.png',
         imageWidth: 76,
+        dark: {
+          // Mirrored from darkColors.background in src/theme/colors.ts.
+          backgroundColor: '#1A1A18',
+          image: './assets/images/splash-icon.png',
+        },
       },
     ],
     'expo-font',

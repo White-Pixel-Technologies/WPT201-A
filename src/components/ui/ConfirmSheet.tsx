@@ -53,7 +53,13 @@ export default function ConfirmSheet({
         if (!loading) onKeepEditing();
       }}
     >
-      <View style={[styles.overlay, isDesktop && styles.desktopOverlay]}>
+      <View
+        style={[
+          styles.overlay,
+          { backgroundColor: colors.overlay },
+          isDesktop && styles.desktopOverlay,
+        ]}
+      >
         <View
           style={[styles.sheet, isDesktop && styles.desktopSheet, { backgroundColor }]}
           accessibilityViewIsModal
@@ -114,7 +120,6 @@ const styles = StyleSheet.create({
   overlay: {
     flex: 1,
     justifyContent: 'flex-end',
-    backgroundColor: 'rgba(0,0,0,0.45)',
   },
   desktopOverlay: {
     justifyContent: 'center',

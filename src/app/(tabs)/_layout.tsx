@@ -115,7 +115,14 @@ export default function TabsLayout() {
           accessibilityRole="button"
           accessibilityLabel={NavigationText.addTransaction}
           onPress={() => router.push('/transactions?add=true' as never)}
-          style={[styles.plusButton, { backgroundColor: colors.primary, borderColor: background }]}
+          style={[
+            styles.plusButton,
+            {
+              backgroundColor: colors.primary,
+              borderColor: background,
+              shadowColor: colors.overlay,
+            },
+          ]}
         >
           <Feather name="plus" size={26} color={colors.onPrimary} />
         </Pressable>
@@ -208,7 +215,9 @@ export default function TabsLayout() {
               style={[styles.addButton, { backgroundColor: colors.primary }]}
             >
               <Feather name="plus" size={18} color={colors.onPrimary} />
-              <Text style={styles.addButtonText}>{NavigationText.addTransaction}</Text>
+              <Text style={[styles.addButtonText, { color: colors.onPrimary }]}>
+                {NavigationText.addTransaction}
+              </Text>
             </Pressable>
           </View>
 
@@ -302,7 +311,6 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   addButtonText: {
-    color: '#FFFFFF',
     fontWeight: '600',
     fontSize: 14,
   },
@@ -337,7 +345,6 @@ const styles = StyleSheet.create({
     marginTop: -24,
     borderWidth: 4,
     elevation: 4,
-    shadowColor: '#000000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.2,
     shadowRadius: 3,

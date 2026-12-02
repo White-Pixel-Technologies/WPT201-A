@@ -16,7 +16,6 @@ import { useTheme } from '../../theme/theme-context';
 import { useSession } from '../../lib/session';
 import { t } from '../../i18n';
 import { formatAmount } from '../../lib/money';
-import OfflineBanner from '../../components/ui/OfflineBanner';
 import EmptyState from '../../components/ui/EmptyState';
 import Toast from '../../components/ui/Toast';
 import ConfirmSheet from '../../components/ui/ConfirmSheet';
@@ -323,7 +322,6 @@ export default function SourcesScreen() {
         style={[styles.container, { backgroundColor }]}
         contentContainerStyle={styles.content}
       >
-        <OfflineBanner visible={!isOnline} />
         <SourceForm
           initialSource={editingSource}
           existingSources={sources}
@@ -349,8 +347,6 @@ export default function SourcesScreen() {
         />
       }
     >
-      <OfflineBanner visible={!isOnline} />
-
       {/* Header */}
       <View style={styles.topHeader}>
         <Text style={[styles.pageTitle, { color: textColor }]}>{t('nav.sources')}</Text>

@@ -17,7 +17,6 @@ import { useTheme } from '../../theme/theme-context';
 import { useNetworkStatus } from '../../lib/useNetworkStatus';
 import { supabase } from '../../lib/supabase';
 import { t } from '../../i18n';
-import OfflineBanner from '../../components/ui/OfflineBanner';
 import InlineError from '../../components/ui/InlineError';
 import {
   SUPPORTED_CURRENCIES,
@@ -130,8 +129,6 @@ export default function OnboardingCurrencyScreen() {
       style={[styles.container, { backgroundColor: colors.background }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <OfflineBanner visible={!isOnline} />
-
       <View style={styles.content}>
         {/* Header with Back button */}
         <View style={styles.navHeader}>

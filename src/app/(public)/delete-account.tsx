@@ -74,7 +74,6 @@ export default function DeleteAccountInfo() {
           financial data after account deletion.
         </Text>
       </View>
-
       <View style={styles.section}>
         <Text style={[styles.heading, { color: colors.text }]}>Cannot Access the App?</Text>
 
@@ -84,7 +83,6 @@ export default function DeleteAccountInfo() {
           Settings.
         </Text>
       </View>
-
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Log in to delete account"
@@ -100,6 +98,9 @@ export default function DeleteAccountInfo() {
 }
 
 const styles = StyleSheet.create({
+  scrollView: {
+    flex: 1,
+  },
   container: {
     padding: spacing.lg,
     paddingBottom: spacing.xxl,
@@ -148,6 +149,10 @@ const styles = StyleSheet.create({
     lineHeight: typography.lineHeight.md,
     marginTop: spacing.sm,
     fontStyle: 'italic',
+  },
+  loginLink: {
+    fontWeight: typography.fontWeight.bold,
+    textDecorationLine: 'underline',
   },
   loginButton: {
     paddingVertical: spacing.sm,

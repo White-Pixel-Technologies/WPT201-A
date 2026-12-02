@@ -4,7 +4,7 @@ This folder contains the shared design tokens and theme configuration used throu
 
 ## Theme modes
 
-WPT 201 - A supports three user-selectable modes:
+WPT 201 - A supports three theme modes:
 
 | Mode   | Behavior                                           |
 | ------ | -------------------------------------------------- |
@@ -12,7 +12,9 @@ WPT 201 - A supports three user-selectable modes:
 | Light  | Always uses the light palette                      |
 | Dark   | Always uses the dark palette                       |
 
-The selected preference is persisted using AsyncStorage.
+The selected preference is persisted using AsyncStorage. System mode follows the operating system
+or browser appearance. The production Settings screen does not currently expose a theme selector;
+mode changes are available through the development-only theme preview and `setMode()` API.
 
 Implementation: `theme-context.tsx`
 
@@ -47,7 +49,8 @@ export default function ExampleScreen() {
 }
 ```
 
-Use `setMode('system')`, `setMode('light')` or `setMode('dark')` to change the selected mode.
+Use `setMode('system')`, `setMode('light')` or `setMode('dark')` to change the selected mode from
+code. A production user-facing selector is not currently implemented.
 
 `resolvedMode` indicates the actual light or dark palette currently in use.
 
@@ -111,7 +114,8 @@ The theme preview route is:
 
 `/theme-preview`
 
-It displays the selected System, Light or Dark palette, all tag colours, typography, spacing, radius and control sizes.
+It is a development-only route behind the root authentication guard. It displays the selected
+System, Light or Dark palette, all tag colours, typography, spacing, radius and control sizes.
 
 ## Design Pack status
 

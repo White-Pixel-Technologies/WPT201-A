@@ -134,6 +134,9 @@ export default function PrivacyPolicy() {
 }
 
 const styles = StyleSheet.create({
+  scrollView: {
+    flex: 1,
+  },
   container: {
     padding: spacing.lg,
     paddingBottom: spacing.xxxl,

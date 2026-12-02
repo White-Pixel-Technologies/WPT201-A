@@ -11,14 +11,12 @@ type ToastProps = {
 };
 
 export default function Toast({ visible, message, onUndo, onDismiss }: ToastProps) {
-  // D3: Use theme tokens. Toast uses an inverted surface for contrast.
-  // In light mode: dark surface (#2C2C2A) with light text (#E8E6DF).
-  // In dark mode: a slightly lighter surface for distinction.
+  // Toast uses inverse text/surface tokens in Light and an elevated surface in Dark.
   const { colors, resolvedMode } = useTheme();
   const isDark = resolvedMode === 'dark';
 
-  // Toast background: inverted so it stands out against page background.
-  const toastBg = isDark ? '#3A3A37' : colors.text;
+  // Toast background: inverted in light mode, elevated surface in dark mode.
+  const toastBg = isDark ? colors.surface : colors.text;
   const toastText = isDark ? colors.text : colors.onPrimary;
 
   const [opacity] = useState(() => new Animated.Value(0));
@@ -61,6 +59,8 @@ export default function Toast({ visible, message, onUndo, onDismiss }: ToastProp
         {
           opacity,
           backgroundColor: toastBg,
+          borderColor: colors.border,
+          borderWidth: isDark ? 1 : 0,
         },
       ]}
       accessibilityRole="alert"
@@ -75,7 +75,7 @@ export default function Toast({ visible, message, onUndo, onDismiss }: ToastProp
           accessibilityLabel={t('toast.undo')}
           style={styles.undoButton}
         >
-          <Text style={[styles.undoText, { color: colors.primary }]}>{t('toast.undo')}</Text>
+          <Text style={[styles.undoText, { color: toastText }]}>{t('toast.undo')}</Text>
         </Pressable>
       )}
     </Animated.View>
