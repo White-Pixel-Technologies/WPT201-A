@@ -39,6 +39,8 @@ const mockSessionValue = {
 let mockSegments: string[] = ['(auth)'];
 let mockPathname = '/signup';
 let mockThemeColors = darkColors;
+let mockResolvedMode: 'light' | 'dark' = 'dark';
+let mockThemeReady = true;
 let mockIsOnline = true;
 let mockNetworkStatus: 'checking' | 'online' | 'offline' | 'unknown' | null = null;
 let mockSearchParams: Record<string, string | string[]> = {};
@@ -95,12 +97,28 @@ jest.mock('../lib/useNetworkStatus', () => ({
 
 jest.mock('../theme/theme-context', () => ({
   ThemeProvider: ({ children }: { children: React.ReactNode }) => children,
-  useTheme: () => ({ colors: mockThemeColors }),
+  useTheme: () => ({
+    colors: mockThemeColors,
+    resolvedMode: mockResolvedMode,
+    isReady: mockThemeReady,
+  }),
 }));
 
 jest.mock('expo-font', () => ({
   useFonts: () => [true, null],
 }));
+
+jest.mock('expo-splash-screen', () => ({
+  preventAutoHideAsync: jest.fn().mockResolvedValue(undefined),
+  hide: jest.fn(),
+}));
+
+jest.mock('expo-status-bar', () => {
+  const ReactModule = jest.requireActual('react');
+  return {
+    StatusBar: (props: { style: string }) => ReactModule.createElement('StatusBar', props),
+  };
+});
 
 jest.mock('@expo/vector-icons', () => ({
   MaterialCommunityIcons: () => null,
@@ -232,6 +250,8 @@ beforeEach(() => {
   mockIsOnline = true;
   mockNetworkStatus = null;
   mockThemeColors = darkColors;
+  mockResolvedMode = 'dark';
+  mockThemeReady = true;
   mockSearchParams = {};
   mockStackRoute = null;
   mockSessionValue.ready = false;
@@ -268,21 +288,27 @@ describe('Welcome screen', () => {
     }
   });
 
-  it('uses theme-aware legal-link colors that meet AA contrast in both themes', () => {
-    const renderer = render(<Welcome />);
-    const termsLink = renderer.root
-      .findAllByType(Link)
-      .find((link) => link.props.href === '/terms');
-    const privacyLink = renderer.root
-      .findAllByType(Link)
-      .find((link) => link.props.href === '/privacy');
+  it.each([
+    ['Light', lightColors],
+    ['Dark', darkColors],
+  ] as const)(
+    'uses theme-aware legal-link colors that meet AA contrast in %s mode',
+    (_mode, colors) => {
+      mockThemeColors = colors;
+      const renderer = render(<Welcome />);
+      const termsLink = renderer.root
+        .findAllByType(Link)
+        .find((link) => link.props.href === '/terms');
+      const privacyLink = renderer.root
+        .findAllByType(Link)
+        .find((link) => link.props.href === '/privacy');
 
-    if (!termsLink || !privacyLink) throw new Error('Expected Terms and Privacy links');
-    expect(StyleSheet.flatten(termsLink.props.style).color).toBe(mockThemeColors.primary);
-    expect(StyleSheet.flatten(privacyLink.props.style).color).toBe(mockThemeColors.primary);
-    expect(contrastRatio(lightColors.primary, lightColors.background)).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio(darkColors.primary, darkColors.background)).toBeGreaterThanOrEqual(4.5);
-  });
+      if (!termsLink || !privacyLink) throw new Error('Expected Terms and Privacy links');
+      expect(StyleSheet.flatten(termsLink.props.style).color).toBe(colors.primary);
+      expect(StyleSheet.flatten(privacyLink.props.style).color).toBe(colors.primary);
+      expect(contrastRatio(colors.primary, colors.background)).toBeGreaterThanOrEqual(4.5);
+    },
+  );
 });
 
 describe('Signup screen', () => {
@@ -484,6 +510,31 @@ describe('Login error theme', () => {
 });
 
 describe('Root authentication guard', () => {
+  it('holds auth redirects until theme storage is ready', () => {
+    mockThemeReady = false;
+    mockSessionValue.ready = true;
+
+    const renderer = render(<RootLayout />);
+
+    expect(renderer.toJSON()).toBeNull();
+    expect(mockRouterReplace).not.toHaveBeenCalled();
+
+    act(() => renderer.unmount());
+  });
+
+  it.each([
+    ['light', 'dark'],
+    ['dark', 'light'],
+  ] as const)('sets the status bar for %s mode', (mode, expectedStyle) => {
+    mockResolvedMode = mode;
+
+    const renderer = render(<RootLayout />);
+
+    expect(renderer.root.findAllByProps({ style: expectedStyle })).not.toHaveLength(0);
+
+    act(() => renderer.unmount());
+  });
+
   it.each([
     ['onboarding incomplete', 0],
     ['onboarding complete', 3],

@@ -12,11 +12,13 @@ WPT 201 - A supports three theme modes:
 | Light  | Always uses the light palette                      |
 | Dark   | Always uses the dark palette                       |
 
-The selected preference is persisted using AsyncStorage. System mode follows the operating system
-or browser appearance. The production Settings screen does not currently expose a theme selector;
-mode changes are available through the development-only theme preview and `setMode()` API.
+The selected preference defaults to System and is persisted using AsyncStorage. System mode follows
+the operating system or browser appearance. The production Settings screen contains only the Log
+out row; it does not expose a theme selector. Mode changes are available through the development-only
+theme preview and `setMode()` API.
 
-Implementation: `theme-context.tsx`
+Implementation: `theme-context.tsx`. Native routes wait for theme hydration before mounting,
+preventing an initial palette flash; the root status bar follows the resolved mode.
 
 ## Theme files
 
@@ -50,7 +52,11 @@ export default function ExampleScreen() {
 ```
 
 Use `setMode('system')`, `setMode('light')` or `setMode('dark')` to change the selected mode from
-code. A production user-facing selector is not currently implemented.
+code. `setMode()` persists the local selection in AsyncStorage for the development-only preview.
+Authenticated startup reads only the current user's `user_settings.theme` through the existing
+SessionProvider query. Valid `system`, `light`, and `dark` values apply in memory; a missing row,
+null, invalid value, query error, logout, or account switch falls back to System. The preference is
+never written by theme loading, and stale responses cannot replace a newer account's value.
 
 `resolvedMode` indicates the actual light or dark palette currently in use.
 

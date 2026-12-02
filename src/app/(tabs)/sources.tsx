@@ -29,8 +29,7 @@ type SourceTotals = {
 
 export default function SourcesScreen() {
   const router = useRouter();
-  const { colors, resolvedMode } = useTheme();
-  const isDark = resolvedMode === 'dark';
+  const { colors } = useTheme();
   const { currencyCode } = useSession();
   const { isOnline, isSaving, save } = useSafeSave();
 
@@ -374,7 +373,7 @@ export default function SourcesScreen() {
       </View>
 
       {/* Error state (D10) */}
-      {!!listError && <ErrorBox message={listError} onRetry={loadData} isDark={isDark} />}
+      {!!listError && <ErrorBox message={listError} onRetry={loadData} />}
 
       {/* Loading state */}
       {isLoading ? (

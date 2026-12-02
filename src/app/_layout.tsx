@@ -7,16 +7,25 @@ import {
   useSegments,
   type Href,
 } from 'expo-router';
-import { View, StyleSheet } from 'react-native';
+import { View, StyleSheet, Platform } from 'react-native';
 import { useFonts } from 'expo-font';
+import { StatusBar } from 'expo-status-bar';
+import * as SplashScreen from 'expo-splash-screen';
 import { SessionProvider, useSession, ONBOARDING_DONE } from '../lib/session';
 import { currentUrl, nextOnboardingHref, rememberReturnPath, takeReturnPath } from '../lib/routing';
-import { ThemeProvider } from '../theme/theme-context';
+import { ThemeProvider, useTheme } from '../theme/theme-context';
 import { useNetworkStatus } from '../lib/useNetworkStatus';
 import OfflineBanner from '../components/ui/OfflineBanner';
 
+if (Platform.OS !== 'web') {
+  void SplashScreen.preventAutoHideAsync().catch((error: unknown) => {
+    console.warn('Unable to hold the splash screen while loading the theme:', error);
+  });
+}
+
 function AppContent() {
   const { ready, isLoggedIn, onboardingStep } = useSession();
+  const { isReady: themeReady, resolvedMode } = useTheme();
   const { status: networkStatus } = useNetworkStatus();
   const router = useRouter();
   const segments = useSegments();
@@ -24,7 +33,13 @@ function AppContent() {
   const params = useGlobalSearchParams();
 
   useEffect(() => {
-    if (!ready) return;
+    if (themeReady) {
+      SplashScreen.hide();
+    }
+  }, [themeReady]);
+
+  useEffect(() => {
+    if (!ready || !themeReady) return;
 
     const currentGroup = segments[0] as string | undefined;
     const isRoot = !currentGroup;
@@ -60,18 +75,23 @@ function AppContent() {
         router.replace(takeReturnPath());
       }
     }
-  }, [ready, isLoggedIn, onboardingStep, segments, router, pathname, params]);
+  }, [ready, themeReady, isLoggedIn, onboardingStep, segments, router, pathname, params]);
+
+  if (!themeReady) return null;
 
   return (
-    <View style={styles.container}>
-      <OfflineBanner
-        visible={networkStatus === 'offline' || networkStatus === 'unknown'}
-        networkUnknown={networkStatus === 'unknown'}
-      />
-      <View style={styles.content}>
-        <Stack screenOptions={{ headerShown: false }} />
+    <>
+      <StatusBar style={resolvedMode === 'dark' ? 'light' : 'dark'} />
+      <View style={styles.container}>
+        <OfflineBanner
+          visible={networkStatus === 'offline' || networkStatus === 'unknown'}
+          networkUnknown={networkStatus === 'unknown'}
+        />
+        <View style={styles.content}>
+          <Stack screenOptions={{ headerShown: false }} />
+        </View>
       </View>
-    </View>
+    </>
   );
 }
 

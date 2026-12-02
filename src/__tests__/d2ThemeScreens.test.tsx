@@ -1,16 +1,27 @@
-import React from 'react';
+﻿import React from 'react';
+import mockAsyncStorage from '@react-native-async-storage/async-storage/jest/async-storage-mock';
 import { act, create, type ReactTestRenderer } from 'react-test-renderer';
 import { ScrollView, StyleSheet, Switch, Text } from 'react-native';
 import ComponentTest from '../app/component-test';
 import TabsLayout from '../app/(tabs)/_layout';
+import Settings from '../app/(tabs)/settings';
 import DeleteAccountInfo from '../app/(public)/delete-account';
 import { NavigationText } from '../constants/navigation';
 import { darkColors, lightColors } from '../theme/colors';
 
 const mockRouterPush = jest.fn();
 const mockSetMode = jest.fn();
+const mockLogout = jest.fn();
 let mockThemeColors = lightColors;
 let mockResolvedMode: 'light' | 'dark' = 'light';
+
+jest.mock('@react-native-async-storage/async-storage', () => mockAsyncStorage);
+
+jest.mock('../lib/supabase', () => ({
+  supabase: {
+    from: jest.fn(),
+  },
+}));
 
 jest.mock('expo-router', () => {
   const ReactModule = jest.requireActual('react');
@@ -45,10 +56,14 @@ jest.mock('expo-router', () => {
   );
 
   return {
+    Link: ({ children }: { children?: React.ReactNode }) =>
+      ReactModule.createElement(ReactModule.Fragment, null, children),
     Redirect: () => null,
     Stack,
     Tabs,
-    useRouter: () => ({ push: (...args: unknown[]) => mockRouterPush(...args) }),
+    useRouter: () => ({
+      push: (...args: unknown[]) => mockRouterPush(...args),
+    }),
     usePathname: () => '/home',
   };
 });
@@ -65,6 +80,10 @@ jest.mock('../lib/useNetworkStatus', () => ({
   useNetworkStatus: () => ({ isOnline: true }),
 }));
 
+jest.mock('../lib/session', () => ({
+  useSession: () => ({ logout: (...args: unknown[]) => mockLogout(...args) }),
+}));
+
 jest.mock('../components/ui/ConfirmSheet', () => ({ __esModule: true, default: () => null }));
 jest.mock('../components/ui/EmptyState', () => ({ __esModule: true, default: () => null }));
 jest.mock('../components/ui/InlineError', () => ({ __esModule: true, default: () => null }));
@@ -74,7 +93,10 @@ jest.mock('../components/ui/Toast', () => ({ __esModule: true, default: () => nu
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ bottom: 0 }),
 }));
-jest.mock('@expo/vector-icons', () => ({ Feather: () => null }));
+jest.mock('@expo/vector-icons', () => ({
+  Feather: () => null,
+  MaterialCommunityIcons: () => null,
+}));
 
 function render(element: React.ReactElement): ReactTestRenderer {
   let renderer!: ReactTestRenderer;
@@ -210,7 +232,14 @@ describe('Component Test page theme', () => {
       StyleSheet.flatten(findText(renderer, 'WPT 201 - A UI Components').props.style).color,
     ).toBe(colors.text);
 
-    const switchControl = renderer.root.findByType(Switch);
+    const switchControl = renderer.root
+      .findAllByType(Switch)
+      .find((control) => control.props.value === (mode === 'dark'));
+
+    if (!switchControl) {
+      throw new Error(`Expected the ${mode} theme switch to be rendered`);
+    }
+
     expect(switchControl.props.value).toBe(mode === 'dark');
 
     act(() => {
@@ -236,5 +265,37 @@ describe('Tab bar theme', () => {
 
     expect(addButtonStyle.backgroundColor).toBe(colors.primary);
     expect(addButtonStyle.shadowColor).toBe(colors.overlay);
+  });
+});
+
+describe('Settings D-21', () => {
+  it.each([
+    ['Light', lightColors],
+    ['Dark', darkColors],
+  ])('keeps only the Log out row in %s mode', (_mode, colors) => {
+    mockThemeColors = colors;
+
+    const renderer = render(<Settings />);
+    const rows = renderer.root
+      .findAllByProps({ accessibilityLabel: 'Log out' })
+      .filter((row) => typeof row.props.onPress === 'function');
+    const logoutLabels = renderer.root
+      .findAllByType(Text)
+      .filter((node) => textContent(node.props.children) === 'Log out');
+    const actionHandlers = renderer.root
+      .findAll((node) => typeof node.props.onPress === 'function')
+      .map((node) => node.props.onPress);
+
+    expect(new Set(actionHandlers).size).toBe(1);
+    expect(new Set(rows.map((row) => row.props.onPress)).size).toBe(1);
+    expect(logoutLabels).toHaveLength(1);
+    expect(rows[0].props.accessibilityLabel).toBe('Log out');
+    expect(StyleSheet.flatten(rows[0].props.style)).toMatchObject({
+      backgroundColor: colors.surface,
+      borderColor: colors.border,
+    });
+    expect(
+      StyleSheet.flatten(renderer.root.findByType(ScrollView).props.style).backgroundColor,
+    ).toBe(colors.background);
   });
 });

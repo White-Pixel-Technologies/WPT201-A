@@ -2,6 +2,9 @@ import { useState } from 'react';
 import { Redirect } from 'expo-router';
 import { Button, ScrollView, Switch, Text, View } from 'react-native';
 
+import PlaceholderScreen from '../components/PlaceholderScreen';
+import PrivacyPolicyLink from '../components/PrivacyPolicyLink';
+import SourceForm from '../components/sources/SourceForm';
 import ConfirmSheet from '../components/ui/ConfirmSheet';
 import EmptyState from '../components/ui/EmptyState';
 import InlineError from '../components/ui/InlineError';
@@ -32,12 +35,23 @@ export default function ComponentTest() {
   // eslint-disable-next-line react-hooks/rules-of-hooks
   const [showToast, setShowToast] = useState(false);
 
+  const sectionStyle = {
+    marginTop: 24,
+    marginBottom: 12,
+    fontSize: 18,
+    fontWeight: '700' as const,
+    color: colors.text,
+  };
+
   return (
     <ScrollView
       style={{
         flex: 1,
-        padding: 20,
         backgroundColor: colors.background,
+      }}
+      contentContainerStyle={{
+        padding: 20,
+        paddingBottom: 48,
       }}
     >
       <Text
@@ -56,32 +70,28 @@ export default function ComponentTest() {
         <Switch value={isDark} onValueChange={(value) => setMode(value ? 'dark' : 'light')} />
       </View>
 
-      <Text style={{ color: colors.text, marginTop: 20 }}>C01 - Offline Banner</Text>
+      <Text style={sectionStyle}>C01 - Offline Banner</Text>
       <OfflineBanner visible={showOffline && isOnline} />
-      <Button title="Toggle Offline" onPress={() => setShowOffline(!showOffline)} />
+      <Button title="Toggle Offline Banner" onPress={() => setShowOffline(!showOffline)} />
 
-      <Text style={{ color: colors.text, marginTop: 20 }}>C02 - Empty State</Text>
+      <Text style={sectionStyle}>C02 - Empty State</Text>
       <EmptyState onAddSource={() => setShowToast(true)} />
 
-      <Text style={{ color: colors.text, marginTop: 20 }}>C03 - Inline Error - All Variants</Text>
-
+      <Text style={sectionStyle}>C03 - Inline Error - All Variants</Text>
       <InlineError
         variant="error"
         message="Something went wrong. Please try again."
         onRetry={() => setShowToast(true)}
       />
-
       <InlineError variant="warning" message="This account starts below zero." />
-
       <InlineError variant="info" message="Connect to the internet to save." />
-
       <InlineError variant="success" message="Changes saved successfully." />
 
-      <Text style={{ color: colors.text, marginTop: 20 }}>C04 - Loading State</Text>
+      <Text style={sectionStyle}>C04 - Loading State</Text>
       <LoadingState spinnerSize="small" onRetry={() => setShowToast(true)} />
       <LoadingState spinnerSize="large" onRetry={() => setShowToast(true)} />
 
-      <Text style={{ color: colors.text, marginTop: 20 }}>C05 - Confirm Sheet</Text>
+      <Text style={sectionStyle}>C05 - Confirm Sheet</Text>
       <Button title="Open Confirm Sheet" onPress={() => setShowConfirm(true)} />
       <ConfirmSheet
         visible={showConfirm}
@@ -89,7 +99,7 @@ export default function ComponentTest() {
         onDiscard={() => setShowConfirm(false)}
       />
 
-      <Text style={{ color: colors.text, marginTop: 20 }}>C06 - Toast</Text>
+      <Text style={sectionStyle}>C06 - Toast</Text>
       <Button title="Show Toast" onPress={() => setShowToast(true)} />
       <Toast
         visible={showToast}
@@ -97,6 +107,40 @@ export default function ComponentTest() {
         onUndo={() => setShowToast(false)}
         onDismiss={() => setShowToast(false)}
       />
+
+      <Text style={sectionStyle}>C07 - Placeholder Screen</Text>
+      <View
+        style={{
+          height: 190,
+          borderWidth: 1,
+          borderColor: colors.border,
+          borderRadius: 12,
+          overflow: 'hidden',
+        }}
+      >
+        <PlaceholderScreen title="Your dashboard is ready">
+          <Text style={{ color: colors.textSecondary, textAlign: 'center' }}>
+            Your information will appear here.
+          </Text>
+        </PlaceholderScreen>
+      </View>
+
+      <Text style={sectionStyle}>C08 - Privacy Policy Link</Text>
+      <View
+        style={{
+          padding: 20,
+          borderRadius: 12,
+          backgroundColor: colors.surface,
+        }}
+      >
+        <PrivacyPolicyLink />
+      </View>
+
+      <Text style={sectionStyle}>C09 - Source Form</Text>
+      <Text style={{ color: colors.textSecondary, marginBottom: 12 }}>
+        Visual evidence only. Do not submit this form.
+      </Text>
+      <SourceForm existingSources={[]} onSuccess={() => {}} onCancel={() => {}} />
     </ScrollView>
   );
 }

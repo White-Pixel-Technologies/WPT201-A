@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -21,6 +22,7 @@ type SessionValue = {
   user: User | null;
   userName: string;
   currencyCode: string;
+  themePreference: unknown;
   onboardingStep: number;
   signUp: (email: string, password: string, fullName?: string) => Promise<string | null>;
   login: (email: string, password: string) => Promise<string | null>;
@@ -41,55 +43,74 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [userName, setUserName] = useState<string>('');
   const [currencyCode, setCurrencyCode] = useState<string>('INR');
+  const [themePreference, setThemePreference] = useState<unknown>(null);
   const [onboardingStep, setOnboardingStepState] = useState(0);
   const [ready, setReady] = useState(false);
+  const activeUserIdRef = useRef<string | null>(null);
+  const settingsRequestRef = useRef(0);
 
-  const syncUserSettings = useCallback(async (userId: string, savedStep: string | null) => {
-    try {
+  const syncUserSettings = useCallback(
+    async (userId: string, savedStep: string | null, requestId: number) => {
+      const isCurrentRequest = () =>
+        activeUserIdRef.current === userId && settingsRequestRef.current === requestId;
+
+      if (!isCurrentRequest()) return;
+
       try {
-        await supabase.rpc('ensure_user_setup');
+        try {
+          await supabase.rpc('ensure_user_setup');
+        } catch {
+          // Continue if RPC is unavailable.
+        }
+
+        const { data, error } = await supabase
+          .from('user_settings')
+          .select('name, currency_code, theme, onboarding_completed')
+          .eq('user_id', userId)
+          .maybeSingle();
+
+        if (!isCurrentRequest()) return;
+
+        if (error || !data) {
+          setThemePreference(null);
+          return;
+        }
+
+        setThemePreference(data.theme ?? null);
+
+        if (data.name) {
+          setUserName(data.name);
+        }
+
+        if (data.currency_code) {
+          setCurrencyCode(data.currency_code);
+        }
+
+        if (data.onboarding_completed) {
+          setOnboardingStepState(ONBOARDING_DONE);
+          await AsyncStorage.setItem(ONBOARDING_KEY, String(ONBOARDING_DONE));
+        } else if (!data.name || data.name.trim().length === 0) {
+          // Missing name: step 1 (D9)
+          setOnboardingStepState(0);
+          await AsyncStorage.setItem(ONBOARDING_KEY, '0');
+        } else if (!data.currency_code) {
+          // Missing currency: step 2 (D9)
+          setOnboardingStepState(1);
+          await AsyncStorage.setItem(ONBOARDING_KEY, '1');
+        } else {
+          // Otherwise: step 3 (D9)
+          setOnboardingStepState(2);
+          await AsyncStorage.setItem(ONBOARDING_KEY, String(2));
+        }
       } catch {
-        // Continue if RPC is unavailable.
+        // Keep app functioning with local state.
+        if (isCurrentRequest()) {
+          setThemePreference(null);
+        }
       }
-
-      const { data, error } = await supabase
-        .from('user_settings')
-        .select('name, currency_code, onboarding_completed')
-        .eq('user_id', userId)
-        .maybeSingle();
-
-      if (error || !data) {
-        return;
-      }
-
-      if (data.name) {
-        setUserName(data.name);
-      }
-
-      if (data.currency_code) {
-        setCurrencyCode(data.currency_code);
-      }
-
-      if (data.onboarding_completed) {
-        setOnboardingStepState(ONBOARDING_DONE);
-        await AsyncStorage.setItem(ONBOARDING_KEY, String(ONBOARDING_DONE));
-      } else if (!data.name || data.name.trim().length === 0) {
-        // Missing name: step 1 (D9)
-        setOnboardingStepState(0);
-        await AsyncStorage.setItem(ONBOARDING_KEY, '0');
-      } else if (!data.currency_code) {
-        // Missing currency: step 2 (D9)
-        setOnboardingStepState(1);
-        await AsyncStorage.setItem(ONBOARDING_KEY, '1');
-      } else {
-        // Otherwise: step 3 (D9)
-        setOnboardingStepState(2);
-        await AsyncStorage.setItem(ONBOARDING_KEY, String(2));
-      }
-    } catch {
-      // Keep app functioning with local state.
-    }
-  }, []);
+    },
+    [],
+  );
 
   useEffect(() => {
     let mounted = true;
@@ -97,7 +118,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const { data: authListener } = supabase.auth.onAuthStateChange((_event, newSession) => {
       if (!mounted) return;
 
+      const requestId = ++settingsRequestRef.current;
+      activeUserIdRef.current = newSession?.user?.id ?? null;
       setSession(newSession);
+      setThemePreference(null);
 
       if (newSession?.user) {
         const metaName = (newSession.user.user_metadata?.full_name ||
@@ -110,7 +134,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
         void AsyncStorage.getItem(ONBOARDING_KEY).then((saved) => {
           if (mounted) {
-            void syncUserSettings(newSession.user.id, saved);
+            void syncUserSettings(newSession.user.id, saved, requestId);
           }
         });
       }
@@ -126,8 +150,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         if (!mounted) return;
 
         const currentSession = sessionResult.error ? null : sessionResult.data.session;
+        const requestId = ++settingsRequestRef.current;
+        activeUserIdRef.current = currentSession?.user?.id ?? null;
 
         setSession(currentSession);
+        setThemePreference(null);
 
         if (currentSession?.user) {
           const metaName = (currentSession.user.user_metadata?.full_name ||
@@ -138,7 +165,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
             setUserName(metaName);
           }
 
-          await syncUserSettings(currentSession.user.id, savedStep);
+          await syncUserSettings(currentSession.user.id, savedStep, requestId);
         } else {
           const parsedStep = Number(savedStep);
 
@@ -172,7 +199,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     if (!session?.user?.id) return;
 
     const saved = await AsyncStorage.getItem(ONBOARDING_KEY);
-    await syncUserSettings(session.user.id, saved);
+    const requestId = ++settingsRequestRef.current;
+    activeUserIdRef.current = session.user.id;
+    await syncUserSettings(session.user.id, saved, requestId);
   }, [session, syncUserSettings]);
 
   const setOnboardingStep = useCallback((step: number) => {
@@ -262,6 +291,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
       await AsyncStorage.removeItem(ONBOARDING_KEY).catch(() => {});
       setSession(null);
+      activeUserIdRef.current = null;
+      ++settingsRequestRef.current;
+      setThemePreference(null);
       setUserName('');
       setOnboardingStepState(0);
 
@@ -316,6 +348,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       user: session?.user ?? null,
       userName,
       currencyCode,
+      themePreference,
       onboardingStep,
       signUp,
       login,
@@ -334,6 +367,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       session,
       userName,
       currencyCode,
+      themePreference,
       onboardingStep,
       signUp,
       login,

@@ -60,3 +60,43 @@ All locally actionable implementation and regression work available in the repos
 - Four genuine local Expo Web screenshots cover Signup and Forgot Password in Light and Dark at a 1024×768 CSS viewport. No native device or splash screenshot is claimed.
 - The production Settings screen has no theme selector. PO/Tech Lead must decide whether one is in D2 scope; no speculative UI/navigation change was made.
 - D2 is not fully verified or accepted until the approved Design Pack, any required selector/native visual decisions, and PO approval are recorded.
+
+## Verification update — 2026-12-02
+
+- Latest full Jest run: **PASS — 17 suites, 247 tests, 0 failures**. This supersedes the earlier 207-test full-suite count above; historical results are retained.
+- The focused D2 theme-screen suite also passes: 1 suite / 10 tests.
+- Android API 36 verification has since been performed. The debug APK was built using the cached Gradle distribution, installed, and launched on `WPT_API36_Lite` (`emulator-5554`). The app's `MainActivity` resumed, and no fatal or React Native crash was observed in the recorded launch check.
+- Native Android Light/Dark route evidence is retained for eight public or invalid-link states. Live system appearance switching was verified on the Welcome screen.
+- The earlier statement that no native APK/device test was run is superseded by this follow-up. This does not establish complete native coverage: authenticated Home, Sources, Settings, onboarding, source detail, component gallery, and splash verification remain outstanding or separately constrained.
+- The nine shared-component Light/Dark visual reviews are owner-confirmed as completed in Copilot and Codex sessions. Their repository evidence paths and hashes have not yet been indexed; the existing same-hash component gallery images are not treated as proof.
+- Hosted Supabase authentication, email delivery, recovery, password update, and post-reset sign-in remain unverified. No live hosted operation is claimed.
+- D2 acceptance remains pending the approved Design Pack, any required scope decisions, and explicit PO acceptance. D5/D6 external approval and hosted verification blockers remain unchanged.
+
+## Master D2 audit update — 2026-12-02
+
+| Workstream                     | Current result  | Evidence / dependency                                                                                                                 |
+| ------------------------------ | --------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Requirements and scope         | PARTIAL         | PRD v2.4, BRD v2.4, and Architecture v1.3 were not found; local 22-route inventory remains provisional                                |
+| Implementation audit           | PASS locally    | Theme/session/Supabase client, protected redirects, settings Log out-only scope, accessibility metadata, and component tests reviewed |
+| Android route evidence         | PARTIAL         | Eight Android Light/Dark pairs retained; project record remains 14/22 route entries                                                   |
+| Shared components              | OWNER-CONFIRMED | Nine components reviewed in Copilot/Codex sessions; no distinct repository-retained screenshot pair indexed                           |
+| Hosted Supabase authentication | BLOCKED         | No approved isolated project, dedicated account/inbox, or explicit authorization                                                      |
+| Authenticated Home             | BLOCKED         | Requires genuine authorized session                                                                                                   |
+| Authenticated Sources          | BLOCKED         | Requires genuine authorized session; no source mutation permitted                                                                     |
+| Authenticated Settings         | BLOCKED         | Requires genuine authorized session; source retains only Log out                                                                      |
+| Automated testing              | PASS            | 17 Jest suites / 247 tests; typecheck, lint, Prettier, diff check, Expo config, Android export pass                                   |
+| Documentation                  | PASS            | Reports and traceability addenda updated; historical records preserved                                                                |
+| Product Owner acceptance       | PENDING         | Acceptance package prepared; no approval or card closure claimed                                                                      |
+
+This is an acceptance-readiness report, not a completion or approval claim.
+
+## Supplied requirements-document reconciliation — 2026-12-02
+
+The supplied `SaveMode_PRD_v2.1.pdf` and `SaveMode_BRD_v2.1.pdf` are now available
+and have been reviewed. They confirm broad D2 concerns including themes, contrast,
+authentication, onboarding, sources, Settings, accessibility, offline/loading/empty
+states, and RLS. They are not PRD v2.4, BRD v2.4, or Architecture v1.3.
+
+The supplied PRD's SET-01/SET-03 Settings requirements conflict with the direct task
+constraint requiring exactly one Settings action, Log out. No additional Settings rows
+were added. This conflict remains a Product Owner clarification item.

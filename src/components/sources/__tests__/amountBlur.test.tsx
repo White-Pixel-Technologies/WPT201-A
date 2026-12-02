@@ -1,9 +1,9 @@
 import React from 'react';
 import { act, create, type ReactTestInstance, type ReactTestRenderer } from 'react-test-renderer';
-import { TextInput } from 'react-native';
+import { StyleSheet, TextInput, View } from 'react-native';
 import OnboardingSourceScreen from '../../../app/onboarding/source';
 import { t } from '../../../i18n';
-import { lightColors } from '../../../theme/colors';
+import { darkColors, lightColors } from '../../../theme/colors';
 import SourceForm from '../SourceForm';
 
 const mockRouter = {
@@ -11,7 +11,7 @@ const mockRouter = {
   push: jest.fn(),
   replace: jest.fn(),
 };
-const mockColors = lightColors;
+let mockColors = lightColors;
 
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
@@ -92,7 +92,35 @@ function selectCard(renderer: ReactTestRenderer, label: string) {
   });
 }
 
+beforeEach(() => {
+  mockColors = lightColors;
+});
+
 describe('SourceForm amount finishing', () => {
+  it.each([
+    ['Light', lightColors],
+    ['Dark', darkColors],
+  ] as const)('uses semantic card and input colors in %s mode', (_mode, colors) => {
+    mockColors = colors;
+    const renderer = render(
+      <SourceForm existingSources={[]} onSuccess={jest.fn()} onCancel={jest.fn()} />,
+    );
+    const nameInput = findInput(renderer, t('source.form.name.label'));
+
+    expect(StyleSheet.flatten(nameInput.props.style)).toMatchObject({
+      color: colors.text,
+      backgroundColor: colors.inputBackground,
+      borderColor: colors.border,
+    });
+    expect(
+      renderer.root
+        .findAllByType(View)
+        .some((node) => StyleSheet.flatten(node.props.style)?.backgroundColor === colors.surface),
+    ).toBe(true);
+
+    act(() => renderer.unmount());
+  });
+
   it('finishes opening amount on blur and validates the updated value', async () => {
     const renderer = render(
       <SourceForm existingSources={[]} onSuccess={jest.fn()} onCancel={jest.fn()} />,

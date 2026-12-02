@@ -37,3 +37,34 @@
 | D9-02                | D9 receives visual PO approval and official closure.                                                                                   | No genuine D9 screenshot set or approval/closure evidence is present.                                                                                                                    | EXTERNAL BLOCKER | Product Owner / Planka.                                                                          |
 
 For local PASS rows, implementation and test references establish local behavior only. Command counts are recorded in `TEST-EXECUTION-REPORT.md`; screenshot provenance and duplicate captures are recorded in `SCREENSHOT-EVIDENCE-INDEX.md`. Hosted rows remain blocked and are not represented as locally passed.
+
+## D2 master-audit addendum — 2026-12-02
+
+The following rows are the current D2-specific reconciliation. They do not replace
+historical rows above.
+
+| Requirement                              | Implementation                                       | Automated test                                                                     | Visual evidence                                                | Result                                        | Acceptance dependency                                        |
+| ---------------------------------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------- | --------------------------------------------- | ------------------------------------------------------------ |
+| D2 theme resolution and system switching | `src/theme/theme-context.tsx`, `src/lib/session.tsx` | `src/theme/__tests__/theme-context.test.tsx`, `src/lib/__tests__/session.test.tsx` | Existing Web and Android route evidence                        | PASS locally                                  | Hosted user-settings behavior not tested                     |
+| D2 protected-session restoration         | `src/lib/session.tsx`, `src/app/_layout.tsx`         | Session/auth screen tests                                                          | No genuine hosted session evidence                             | LOCAL PASS / HOSTED BLOCKED                   | Approved non-production account and authorization            |
+| D2 route Light/Dark evidence             | Route implementations and centralized theme tokens   | D2 theme-screen tests                                                              | 14/22 provisional route inventory; eight Android pairs indexed | PARTIAL                                       | Remaining route states and official scope confirmation       |
+| D2 shared component review               | Nine listed shared components and theme tests        | `src/theme/__tests__/theme-components.test.tsx`                                    | Owner-confirmed review; no distinct retained repository pair   | OWNER-CONFIRMED / REPOSITORY EVIDENCE BLOCKED | Accessible source captures or new authorized captures        |
+| D2 authenticated Home                    | `src/app/(tabs)/home.tsx`                            | No dedicated authenticated visual test                                             | No screenshot                                                  | BLOCKED                                       | Authorized hosted session                                    |
+| D2 authenticated Sources                 | `src/app/(tabs)/sources.tsx`                         | Source/form tests; no authenticated visual test                                    | No screenshot                                                  | BLOCKED                                       | Authorized hosted session; no data mutation                  |
+| D2 authenticated Settings                | `src/app/(tabs)/settings.tsx`                        | Settings/theme tests                                                               | No authenticated screenshot; source confirms Log out only      | BLOCKED                                       | Authorized hosted session                                    |
+| D2 acceptance                            | Existing evidence reports and PO checklist           | Local checks pass                                                                  | Evidence indexed in screenshot report                          | PENDING                                       | Product Owner review, scope documents, and external blockers |
+
+## Supplied PDF requirements addendum — 2026-12-02
+
+`SaveMode_PRD_v2.1.pdf` and `SaveMode_BRD_v2.1.pdf` are now available as supplied
+references. PRD v2.4, BRD v2.4, and Architecture v1.3 remain unavailable.
+
+| Supplied requirement                                                       | Local reconciliation                                                        | Result                                                       |
+| -------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| PRD G-UI-01/G-UI-11: System/Light/Dark across screens, including pre-login | Theme context and existing route evidence support this locally              | PASS locally; visual coverage partial                        |
+| PRD G-UI-02: 4.5:1 text/amount contrast                                    | Contrast tests and theme token review exist                                 | PASS for tested pairs; full screen audit partial             |
+| PRD G-SEC-01: per-user RLS                                                 | Existing migration/RLS and session query scope reviewed                     | Local review; hosted cross-user test blocked                 |
+| PRD G-SEC-02: public client key only                                       | Existing client uses public Expo variables; no service-role reference found | PASS source safety review                                    |
+| PRD SET-01/SET-03: broad Settings menu and Appearance selector             | Conflicts with direct task instruction requiring only Log out               | PO clarification required; prohibited UI not added           |
+| BRD 9.1/9.2/9.3: authentication, onboarding, sources                       | Implemented routes and local tests exist                                    | Hosted/authenticated visual evidence blocked                 |
+| BRD 9.15/9.17: Settings, themes, loading/empty/offline/accessibility       | Local implementation/tests cover selected scope                             | Full requirements acceptance pending scope and visual review |

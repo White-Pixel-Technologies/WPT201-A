@@ -156,8 +156,7 @@ export default function SourceForm({
   onCancel,
 }: SourceFormProps) {
   const isEditing = !!initialSource;
-  const { colors, resolvedMode } = useTheme();
-  const isDark = resolvedMode === 'dark';
+  const { colors } = useTheme();
   const { currencyCode } = useSession();
   const { save, isSaving, isOnline, errorMessage, clearError } = useSafeSave();
 
@@ -551,11 +550,7 @@ export default function SourceForm({
 
           {selectedType === 'bank' && (watchedOverdrawn || Number(watchedOpening) < 0) && (
             <View style={styles.warningBox}>
-              <InlineError
-                message={t('warn.bank.starts.negative')}
-                variant="warning"
-                isDark={isDark}
-              />
+              <InlineError message={t('warn.bank.starts.negative')} variant="warning" />
             </View>
           )}
 
@@ -606,11 +601,7 @@ export default function SourceForm({
             {Number(watchedCreditLimit) > 0 &&
               Number(watchedOpening) > Number(watchedCreditLimit) && (
                 <View style={styles.warningBox}>
-                  <InlineError
-                    message={t('warn.outstanding.over.limit')}
-                    variant="warning"
-                    isDark={isDark}
-                  />
+                  <InlineError message={t('warn.outstanding.over.limit')} variant="warning" />
                 </View>
               )}
 
@@ -625,7 +616,7 @@ export default function SourceForm({
         {/* Top general error box */}
         {(!!formError || !!errorMessage) && (
           <View style={styles.errorBox}>
-            <InlineError message={formError || errorMessage} variant="error" isDark={isDark} />
+            <InlineError message={formError || errorMessage} variant="error" />
           </View>
         )}
 

@@ -6,8 +6,6 @@ import { useTheme } from '../../theme/theme-context';
 type InlineErrorProps = {
   message?: string;
   onRetry?: () => void;
-  /** Kept for backwards compatibility — if omitted, resolved from ThemeContext */
-  isDark?: boolean;
   variant?: 'error' | 'warning' | 'info' | 'success';
 };
 
@@ -18,14 +16,7 @@ const variantIcons = {
   success: 'check-circle-outline' as const,
 };
 
-export default function InlineError({
-  message,
-  onRetry,
-  isDark: isDarkProp,
-  variant = 'error',
-}: InlineErrorProps) {
-  // D3: Use ThemeContext as the authoritative theme signal.
-  // Caller can override via isDark prop for backwards compatibility.
+export default function InlineError({ message, onRetry, variant = 'error' }: InlineErrorProps) {
   const { colors: themeColors } = useTheme();
   const palette = themeColors;
 
