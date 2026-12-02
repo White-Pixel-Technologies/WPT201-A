@@ -1,6 +1,6 @@
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { t } from '../../i18n';
 import { useTheme } from '../../theme/theme-context';
 
@@ -89,7 +89,6 @@ const styles = StyleSheet.create({
     maxWidth: 320,
   },
   button: {
-    backgroundColor: '#2457C5',
     paddingVertical: 14,
     paddingHorizontal: 24,
     borderRadius: 12,
@@ -98,7 +97,6 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   buttonText: {
-    color: '#FFFFFF',
     fontSize: 16,
     fontWeight: '600',
   },

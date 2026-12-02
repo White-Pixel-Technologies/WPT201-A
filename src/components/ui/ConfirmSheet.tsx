@@ -96,9 +96,9 @@ export default function ConfirmSheet({
               ]}
             >
               {loading ? (
-                <ActivityIndicator color="#FFFFFF" />
+                <ActivityIndicator color={colors.onPrimary} />
               ) : (
-                <Text style={styles.confirmText}>
+                <Text style={[styles.confirmText, { color: colors.onPrimary }]}>
                   {confirmLabel ?? t('confirm.discard.discard')}
                 </Text>
               )}
@@ -171,7 +171,6 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   confirmText: {
-    color: '#FFFFFF',
     fontWeight: '600',
   },
   disabledButton: {

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useFonts } from 'expo-font';
 import {
   Stack,
   useGlobalSearchParams,
@@ -7,13 +7,13 @@ import {
   useSegments,
   type Href,
 } from 'expo-router';
-import { View, StyleSheet } from 'react-native';
-import { useFonts } from 'expo-font';
-import { SessionProvider, useSession, ONBOARDING_DONE } from '../lib/session';
-import { currentUrl, nextOnboardingHref, rememberReturnPath, takeReturnPath } from '../lib/routing';
-import { ThemeProvider } from '../theme/theme-context';
-import { useNetworkStatus } from '../lib/useNetworkStatus';
+import { useEffect } from 'react';
+import { StyleSheet, View } from 'react-native';
 import OfflineBanner from '../components/ui/OfflineBanner';
+import { currentUrl, nextOnboardingHref, rememberReturnPath, takeReturnPath } from '../lib/routing';
+import { ONBOARDING_DONE, SessionProvider, useSession } from '../lib/session';
+import { useNetworkStatus } from '../lib/useNetworkStatus';
+import { ThemeProvider } from '../theme/theme-context';
 
 function AppContent() {
   const { ready, isLoggedIn, onboardingStep } = useSession();
@@ -30,11 +30,13 @@ function AppContent() {
     const isRoot = !currentGroup;
     // D4: '+not-found' must also be public so logged-out users see the 404
     // screen instead of being redirected to Welcome.
+
     const isPublic =
       isRoot ||
       currentGroup === '(auth)' ||
       currentGroup === '(public)' ||
-      currentGroup === '+not-found';
+      currentGroup === '+not-found' ||
+      (__DEV__ && currentGroup === 'theme-preview');
 
     if (!isLoggedIn) {
       if (!isPublic) {

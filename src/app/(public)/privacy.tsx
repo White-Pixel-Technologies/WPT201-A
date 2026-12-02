@@ -1,74 +1,95 @@
 import { Link, Stack } from 'expo-router';
-import { ScrollView, StyleSheet, Text } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
+import AppText from '../../components/AppText';
 import { t } from '../../i18n';
+import { spacing, typography } from '../../theme';
+import { useTheme } from '../../theme/theme-context';
 
 export default function PrivacyPolicy() {
+  const { colors } = useTheme();
+
   return (
-    <ScrollView contentContainerStyle={styles.container}>
+    <ScrollView
+      style={{ backgroundColor: colors.background }}
+      contentContainerStyle={styles.container}
+    >
       <Stack.Screen options={{ title: 'Privacy Policy' }} />
 
-      <Text style={styles.title}>{t('about.appName')} Privacy Policy</Text>
-      <Text style={styles.updated}>Last updated: Sat, 28 Nov 2026</Text>
+      <AppText style={[styles.title, { color: colors.text }]}>
+        {t('about.appName')} Privacy Policy
+      </AppText>
 
-      <Text style={styles.body}>
+      <AppText style={[styles.updated, { color: colors.textSecondary }]}>
+        Last updated: Sat, 28 Nov 2026
+      </AppText>
+
+      <AppText style={[styles.body, { color: colors.textSecondary }]}>
         This Privacy Policy explains what information {t('about.appName')} collects, how it is
         stored, and how you can manage or delete your information.
-      </Text>
+      </AppText>
 
-      <Text style={styles.heading}>1. Information We Collect</Text>
-      <Text style={styles.body}>
+      <AppText style={[styles.heading, { color: colors.text }]}>1. Information We Collect</AppText>
+      <AppText style={[styles.body, { color: colors.textSecondary }]}>
         When you create an account, we collect your name, email address and password. Your password
         is stored in a protected form.
         {'\n\n'}
         You can also enter financial information such as sources, transactions, transfers and tags.
         We collect app settings such as currency, theme and reminder times. Some settings, such as
         app lock, stay only on your phone.
-      </Text>
+      </AppText>
 
-      <Text style={styles.heading}>2. Where Your Data Is Stored</Text>
-      <Text style={styles.body}>
+      <AppText style={[styles.heading, { color: colors.text }]}>
+        2. Where Your Data Is Stored
+      </AppText>
+      <AppText style={[styles.body, { color: colors.textSecondary }]}>
         Your account information and financial entries are stored securely using Supabase in the
         Mumbai region of India.
-      </Text>
+      </AppText>
 
-      <Text style={styles.heading}>3. Who Can See Your Information</Text>
-      <Text style={styles.body}>
+      <AppText style={[styles.heading, { color: colors.text }]}>
+        3. Who Can See Your Information
+      </AppText>
+      <AppText style={[styles.body, { color: colors.textSecondary }]}>
         Only you can see your financial entries. Your personal information and financial data are
         not shared with other users or used for advertising.
         {'\n\n'}
         WPT counts only overall numbers, never looks at or shares anyone&apos;s amounts or
         descriptions, and never sells data.
-      </Text>
+      </AppText>
 
-      <Text style={styles.heading}>4. Services We Use</Text>
-      <Text style={styles.body}>
+      <AppText style={[styles.heading, { color: colors.text }]}>4. Services We Use</AppText>
+      <AppText style={[styles.body, { color: colors.textSecondary }]}>
         We use the following services to operate the app:
         {'\n\n'}• Supabase: Handles account login and database storage.
         {'\n'}• Cloudflare Pages: Shows the website version of the app. It does not store your
         financial entries.
         {'\n'}• Migadu: Sends email verification and password reset emails using only your email
         address.
-      </Text>
+      </AppText>
 
-      <Text style={styles.heading}>5. Sign-in Method</Text>
-      <Text style={styles.body}>
+      <AppText style={[styles.heading, { color: colors.text }]}>5. Sign-in Method</AppText>
+      <AppText style={[styles.body, { color: colors.textSecondary }]}>
         You can sign in using your email address and password only. Google and Apple sign-in are not
         available in this version.
-      </Text>
+      </AppText>
 
-      <Text style={styles.heading}>6. How Long We Keep Your Data</Text>
-      <Text style={styles.body}>
+      <AppText style={[styles.heading, { color: colors.text }]}>
+        6. How Long We Keep Your Data
+      </AppText>
+      <AppText style={[styles.body, { color: colors.textSecondary }]}>
         We keep your account information and financial entries until you delete your account.
-      </Text>
+      </AppText>
 
-      <Text style={styles.heading}>7. What the App Does Not Do</Text>
-      <Text style={styles.body}>
+      <AppText style={[styles.heading, { color: colors.text }]}>
+        7. What the App Does Not Do
+      </AppText>
+      <AppText style={[styles.body, { color: colors.textSecondary }]}>
         The app never reads your SMS messages or notifications. It never moves money or makes
         payments. It does not show advertisements or use tracking tools.
-      </Text>
+      </AppText>
 
-      <Text style={styles.heading}>8. Permissions</Text>
-      <Text style={styles.body}>
+      <AppText style={[styles.heading, { color: colors.text }]}>8. Permissions</AppText>
+      <AppText style={[styles.body, { color: colors.textSecondary }]}>
         The app asks for only the following permissions when needed:
         {'\n\n'}• Notifications: Requested only when you turn on a reminder.
         {'\n'}• Face ID or fingerprint: Used only when you turn on app lock.
@@ -78,10 +99,12 @@ export default function PrivacyPolicy() {
         Internet access is used to connect to the service. The app checks whether it is online,
         restores reminders after a restart and may use vibration. These background activities do not
         require additional permissions. The website does not ask for permissions.
-      </Text>
+      </AppText>
 
-      <Text style={styles.heading}>9. How to Delete Your Account</Text>
-      <Text style={styles.body}>
+      <AppText style={[styles.heading, { color: colors.text }]}>
+        9. How to Delete Your Account
+      </AppText>
+      <AppText style={[styles.body, { color: colors.textSecondary }]}>
         You can permanently delete your account from the app:
         {'\n\n'}
         1. Open the app and go to Settings.
@@ -92,49 +115,49 @@ export default function PrivacyPolicy() {
         {'\n\n'}
         Account deletion is permanent. Your account and associated entries will be deleted. You can
         also visit the{' '}
-        <Link href="/delete-account" style={styles.link}>
+        <Link href="/delete-account" style={{ color: colors.primary }}>
           Delete Account page
         </Link>{' '}
         for instructions.
-      </Text>
+      </AppText>
 
-      <Text style={styles.heading}>10. Privacy Complaints and Contact</Text>
-      <Text style={styles.body}>
+      <AppText style={[styles.heading, { color: colors.text }]}>
+        10. Privacy Complaints and Contact
+      </AppText>
+      <AppText style={[styles.body, { color: colors.textSecondary }]}>
         If you have any questions or privacy complaints, contact us at:
         {'\n\n'}
         contactus@whitepixeltechnologies.in
-      </Text>
+      </AppText>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    padding: 24,
-    paddingBottom: 48,
-    backgroundColor: '#FFFFFF',
+    padding: spacing.lg,
+    paddingBottom: spacing.xxxl,
   },
   title: {
-    fontSize: 28,
-    fontWeight: '700',
-    color: '#111111',
-    marginBottom: 8,
+    fontSize: typography.fontSize.xxl,
+    lineHeight: typography.lineHeight.xxl,
+    fontFamily: typography.fontFamily.bold,
+    marginBottom: spacing.sm,
   },
   updated: {
-    color: '#777777',
-    marginBottom: 24,
+    fontSize: typography.fontSize.sm,
+    marginBottom: spacing.lg,
   },
   heading: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#111111',
-    marginTop: 22,
-    marginBottom: 8,
+    fontSize: typography.fontSize.lg,
+    lineHeight: typography.lineHeight.lg,
+    fontFamily: typography.fontFamily.bold,
+    marginTop: spacing.xl,
+    marginBottom: spacing.sm,
   },
-  link: { textDecorationLine: 'underline' },
   body: {
-    fontSize: 15,
-    lineHeight: 24,
-    color: '#444444',
+    fontSize: typography.fontSize.md,
+    lineHeight: typography.lineHeight.md,
+    marginBottom: spacing.sm,
   },
 });
